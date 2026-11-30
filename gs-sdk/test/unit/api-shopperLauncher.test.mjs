@@ -95,6 +95,26 @@ test('la animación de aparición agrega sus keyframes una sola vez y respeta el
   assert.equal(render(withLauncher({ animation: 'slide' })).style.animation, '');
 });
 
+test('mobile combina sus ajustes válidos con la posición y los márgenes generales', () => {
+  const config = withLauncher({
+    position: 'bottom-right',
+    margins: { bottom: 40, right: 12, left: 32 },
+    mobile: { position: 'bottom-left', margins: { bottom: 0, left: -1 } },
+  });
+  assert.deepEqual(launcherPlacement(config, true), {
+    vertical: 'bottom', horizontal: 'left', verticalMargin: 0, horizontalMargin: 32,
+  });
+  assert.deepEqual(launcherPlacement(config), {
+    vertical: 'bottom', horizontal: 'right', verticalMargin: 40, horizontalMargin: 12,
+  });
+
+  const legacy = withLauncher({ position: 'top-left', margins: { left: 56 } });
+  const button = document.createElement('button');
+  renderLauncher(button, legacy, true);
+  assert.match(button.style.left, /56px.*safe-area-inset-left/);
+  assert.match(button.style.top, /24px.*safe-area-inset-top/);
+});
+
 test('readableOn elige blanco sobre oscuro, oscuro sobre claro y blanco ante un color inválido', () => {
   assert.equal(readableOn('#5e40bf'), '#ffffff');
   assert.equal(readableOn('#ffffff'), '#1f2128');

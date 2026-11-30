@@ -1,12 +1,13 @@
 import { httpPost, getApiBaseURL } from '../utils/http';
 import { getSession } from '../utils/storage';
-import { launcherPlacement, renderLauncher } from './shopperLauncher';
+import { launcherPlacement, placeLauncher, renderLauncher, safeAreaOffset } from './shopperLauncher';
 import { resolveCart } from './shopperCart';
 import { availableActions, performAction, consumeReopen } from './shopperActions';
 
 const CONFIG_STORAGE = 'gp-shopper-config-v1';
+const DESKTOP_MIN_WIDTH = 900;
 
-/** Explicit opt-in. Mounting a launcher does not request bootstrap or load React. */
+// Monta el botón del shopper y conecta el chat al abrirlo.
 export function mountShopper({ widgetUrl, container = null, context = {}, cart = null } = {}) {
   const url = new URL(widgetUrl);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) {
@@ -59,11 +60,10 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
   // Lugar que ocupa el botón entre el borde y el panel, y aire mínimo del panel con el borde opuesto
   const LAUNCHER_SPACE = 64;
   const EDGE_GAP = 16;
-  // Esquina del botón (se conoce al llegar la config) y si el panel está agrandado
-  let placement = launcherPlacement(null);
+  // Guarda el modo de pantalla, la esquina activa y el tamaño elegido.
+  let isMobile = window.innerWidth < DESKTOP_MIN_WIDTH;
+  let placement = launcherPlacement(null, isMobile);
   let expanded = false;
-  // Pantallas desde las que tiene sentido agrandar el chat
-  const EXPAND_MIN_WIDTH = 900;
   panel.style.boxSizing = 'border-box';
   placePanel();
   visible(panel, embedded); visible(error, false); visible(iframe, false);
@@ -90,7 +90,7 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
       token: bootstrap.token, apiUrl: `${getApiBaseURL()}/shopper/v1`, config: bootstrap.config,
       sessionKey: ownerKey,
       canClose: !embedded,
-      canExpand: !embedded && window.innerWidth >= EXPAND_MIN_WIDTH,
+      canExpand: !embedded && !isMobile,
       ...(style ? { appearance: style } : {}),
       ...(actions.length ? { capabilities: actions } : {}),
       ...(provider ? { provider } : {}),
@@ -132,7 +132,7 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
   function placePanel() {
     if (embedded) return;
     const { vertical, horizontal, verticalMargin, horizontalMargin } = placement;
-    const size = expanded ? PANEL_SIZES.expanded : PANEL_SIZES.normal;
+    const size = expanded && !isMobile ? PANEL_SIZES.expanded : PANEL_SIZES.normal;
     const offset = verticalMargin + LAUNCHER_SPACE;
 
     // Solo quedan los dos bordes de la esquina del botón
@@ -141,6 +141,26 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
     panel.style[vertical] = `${offset}px`;
     panel.style.width = `min(${size.width}px,calc(100vw - ${horizontalMargin + EDGE_GAP}px))`;
     panel.style.height = `min(${size.height}px,calc(100dvh - ${offset + EDGE_GAP}px))`;
+    if (!isMobile) return;
+
+    // Deja espacio para el área segura en ambos bordes del panel.
+    panel.style[horizontal] = safeAreaOffset(horizontalMargin, horizontal);
+    panel.style[vertical] = safeAreaOffset(offset, vertical);
+    const widthGap = safeAreaOffset(horizontalMargin + EDGE_GAP, 'left', 'right');
+    const heightGap = safeAreaOffset(offset + EDGE_GAP, 'top', 'bottom');
+    panel.style.width = `min(${size.width}px, calc(100vw - ${widthGap}))`;
+    panel.style.height = `min(${size.height}px, calc(100dvh - ${heightGap}))`;
+  }
+  // Reubica el botón y el panel cuando cambia el modo de pantalla.
+  function updateViewport() {
+    const mobile = window.innerWidth < DESKTOP_MIN_WIDTH;
+    if (mobile === isMobile) return;
+
+    isMobile = mobile;
+    placement = launcherPlacement(shopperConfig, isMobile);
+    placeLauncher(launcher, placement, isMobile);
+    placePanel();
+    post();
   }
   // Agranda o vuelve al tamaño normal el panel flotante; el embebido mide lo que define la tienda
   function resize(toExpanded) {
@@ -211,8 +231,7 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
     shopperConfig = config;
     if (embedded) return void open();
     // Dibuja el botón con la apariencia publicada (sin config, el diseño por defecto) y ubica el panel de su lado
-    renderLauncher(launcher, config);
-    placement = launcherPlacement(config);
+    placement = renderLauncher(launcher, config, isMobile);
     placePanel();
     document.body.appendChild(launcher);
 
@@ -223,6 +242,7 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
     }
   }
   window.addEventListener('message', receive);
+  if (!embedded) window.addEventListener('resize', updateViewport);
   launcher.addEventListener('click', () => { if (panel.hidden) void open(); else hide(); });
   // Pinta con la config cacheada al instante y siempre la refresca para la próxima carga.
   const key = configKey();
@@ -234,6 +254,14 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
   return {
     open, close: hide,
     setContext(value) { context = normalizeContext(value); if (storageKey() !== ownerKey) void connect(true); else post(); },
-    destroy() { destroyed = true; clearTimeout(renewal); window.removeEventListener('message', receive); panel.remove(); launcher.remove(); },
+    // Quita los listeners y los elementos del shopper.
+    destroy() {
+      destroyed = true;
+      clearTimeout(renewal);
+      window.removeEventListener('message', receive);
+      window.removeEventListener('resize', updateViewport);
+      panel.remove();
+      launcher.remove();
+    },
   };
 }

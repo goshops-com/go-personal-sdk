@@ -55,6 +55,7 @@ const bootstrapCalls = (calls) => calls.filter((call) => call.url === `${API}/sh
 
 beforeEach(() => {
   resetDom();
+  window.innerWidth = 1024;
   seedSession();
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
 });
@@ -614,6 +615,54 @@ test('without a config the panel stays where it always was, bottom right', async
   await flush();
   const { panel } = parts();
   assert.deepEqual([panel.style.bottom, panel.style.right, panel.style.top, panel.style.left], ['88px', '24px', '', '']);
+});
+
+test('mobile aplica su esquina y área segura al botón y al panel al cruzar el corte', async () => {
+  const config = { ...CONFIG, appearance: { launcher: {
+    position: 'top-right',
+    margins: { top: 12, right: 32, left: 14 },
+    mobile: { position: 'bottom-left', margins: { bottom: 84 } },
+  } } };
+  shopperFetch(() => bootstrapResponse(), () => config);
+  const shopper = mount();
+  await flush();
+  await shopper.open();
+  const { panel, launcher, iframe } = parts();
+  const posts = spyPosts(iframe);
+  fromWidget(iframe, { type: 'gp-shopper:ready' });
+  fromWidget(iframe, { type: 'gp-shopper:resize', expanded: true });
+  assert.equal(launcher.style.right, '32px');
+  assert.equal(panel.style.top, '76px');
+  assert.match(panel.style.width, /760px/);
+  assert.equal(posts.at(-1).message.session.canExpand, true);
+
+  // Cambia el tamaño de la ventana y actualiza al shopper montado.
+  function resizeTo(width) {
+    window.innerWidth = width;
+    window.dispatchEvent(new window.Event('resize'));
+  }
+
+  resizeTo(899);
+  assert.equal(launcher.style.top, '');
+  assert.equal(panel.style.right, '');
+  assert.match(launcher.style.left, /14px.*safe-area-inset-left/);
+  assert.match(launcher.style.bottom, /84px.*safe-area-inset-bottom/);
+  assert.match(panel.style.bottom, /148px.*safe-area-inset-bottom/);
+  assert.match(panel.style.width, /420px.*safe-area-inset-left.*safe-area-inset-right/);
+  assert.match(panel.style.height, /164px.*safe-area-inset-top.*safe-area-inset-bottom/);
+  assert.equal(posts.at(-1).message.session.canExpand, false);
+  assert.equal(panel.hidden, false);
+
+  resizeTo(900);
+  assert.equal(launcher.style.bottom, '');
+  assert.equal(panel.style.left, '');
+  assert.equal(launcher.style.right, '32px');
+  assert.match(panel.style.width, /760px/);
+  assert.equal(posts.at(-1).message.session.canExpand, true);
+
+  shopper.destroy();
+  resizeTo(390);
+  assert.equal(launcher.style.right, '32px');
 });
 
 test('the widget iframe may use the microphone for voice questions', async () => {
