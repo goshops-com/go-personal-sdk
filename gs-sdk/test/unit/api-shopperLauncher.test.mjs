@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach, afterEach } from 'node:test';
 import { resetDom } from './helpers/env.mjs';
-import { renderLauncher, launcherConfig, readableOn } from '../../src/api/shopperLauncher.js';
+import { renderLauncher, launcherConfig, launcherPlacement, readableOn } from '../../src/api/shopperLauncher.js';
 
 // Dibuja un botón con la config dada y lo devuelve.
 const render = (config) => { const button = document.createElement('button'); renderLauncher(button, config); return button; };
@@ -64,11 +64,26 @@ test('una imagen https reemplaza al ícono; una URL que no es https usa el ícon
 
 test('valores desconocidos vuelven a su default y nunca queda un botón vacío', () => {
   assert.deepEqual(launcherConfig(withLauncher({ icon: 'rocket', animation: 'spin', label: 3, background: 'red' })),
-    { icon: 'sparkle', image: '', label: 'Personal Shopper', animation: 'none', background: '', iconColor: '', textColor: '' });
+    { icon: 'sparkle', image: '', label: 'Personal Shopper', animation: 'none', background: '', iconColor: '', textColor: '',
+      position: 'bottom-right', margins: { top: 24, right: 24, bottom: 24, left: 24 } });
   assert.equal(launcherConfig(withLauncher({ icon: 'none', label: '  ' })).icon, 'sparkle');
   assert.equal(launcherConfig(withLauncher({ label: 'x'.repeat(40) })).label.length, 30);
   const button = render(withLauncher({ label: '<img src=x onerror=alert(1)>' }));
   assert.equal(button.querySelector('img'), null, 'el texto nunca se interpreta como HTML');
+});
+
+test('el botón va en la esquina configurada, con sus márgenes; por defecto abajo a la derecha a 24 px', () => {
+  const corner = (value) => { const { style } = render(withLauncher(value)); return { top: style.top, right: style.right, bottom: style.bottom, left: style.left }; };
+  assert.deepEqual(corner({}), { top: '', right: '24px', bottom: '24px', left: '' });
+  assert.deepEqual(corner({ position: 'top-left', margins: { top: 0, left: 120, right: 5, bottom: 5 } }), { top: '0px', right: '', bottom: '', left: '120px' });
+  assert.deepEqual(corner({ position: 'bottom-left', margins: { bottom: 40 } }), { top: '', right: '', bottom: '40px', left: '24px' });
+
+  // Posiciones o márgenes inválidos vuelven al default
+  assert.deepEqual(launcherPlacement(withLauncher({ position: 'middle', margins: { right: 201, bottom: -3 } })),
+    { vertical: 'bottom', horizontal: 'right', verticalMargin: 24, horizontalMargin: 24 });
+  assert.deepEqual(launcherPlacement(withLauncher({ position: 'top-right', margins: 'x' })),
+    { vertical: 'top', horizontal: 'right', verticalMargin: 24, horizontalMargin: 24 });
+  assert.deepEqual(launcherPlacement(null), { vertical: 'bottom', horizontal: 'right', verticalMargin: 24, horizontalMargin: 24 });
 });
 
 test('la animación de aparición agrega sus keyframes una sola vez y respeta el movimiento reducido', () => {

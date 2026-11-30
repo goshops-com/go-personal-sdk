@@ -591,6 +591,31 @@ test('turning a skill off in the admin stops it on the open page as soon as the 
   assert.equal('capabilities' in sessions[1].message.session, false, 'el chat se entera solo de que ya no puede agregar');
 });
 
+test('the floating panel opens on the launcher side, next to it, and fits the screen', async () => {
+  const config = { ...CONFIG, appearance: { launcher: { position: 'top-left', margins: { top: 10, left: 40 } } } };
+  shopperFetch(() => bootstrapResponse(), () => config);
+  const shopper = mount();
+  await flush();
+  const { panel, iframe } = parts();
+  assert.deepEqual([panel.style.top, panel.style.left, panel.style.bottom, panel.style.right], ['74px', '40px', '', ''], 'debajo del botón, del mismo lado');
+  assert.match(panel.style.width, /420px.*56px/);
+  assert.match(panel.style.height, /680px.*90px/);
+
+  // Al agrandarlo mantiene la esquina
+  await shopper.open();
+  fromWidget(iframe, { type: 'gp-shopper:resize', expanded: true });
+  assert.deepEqual([panel.style.top, panel.style.left], ['74px', '40px']);
+  assert.match(panel.style.width, /760px/);
+});
+
+test('without a config the panel stays where it always was, bottom right', async () => {
+  shopperFetch(() => bootstrapResponse(), () => CONFIG);
+  mount();
+  await flush();
+  const { panel } = parts();
+  assert.deepEqual([panel.style.bottom, panel.style.right, panel.style.top, panel.style.left], ['88px', '24px', '', '']);
+});
+
 test('the widget iframe may use the microphone for voice questions', async () => {
   shopperFetch(() => bootstrapResponse());
   const shopper = mount();

@@ -193,4 +193,10 @@ button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px sol
 .composer-field.is-listening { border-color: var(--shopper-brand-ink); }
 @media (hover: hover) { .gps-voice:not(:disabled):hover { background: var(--shopper-shelf); color: var(--shopper-ink); } }
 @media (prefers-reduced-motion: reduce) { .gps-voice.is-listening { animation: none; } }
+/* Mostrar más: abajo de la lista o la grilla, y como última tarjeta del carrusel. */
+.gps-products-more { min-height: 40px; padding: 8px 14px; border: 1px dashed var(--shopper-rule); border-radius: 12px; background: var(--shopper-paper); color: var(--shopper-brand-ink); font-size: 13px; font-weight: 600; }
+.products.is-grid .gps-products-more { grid-column: 1 / -1; }
+.products.is-carousel .gps-products-more { flex: 0 0 auto; align-self: stretch; scroll-snap-align: start; }
+.gps-products-more-count { color: var(--shopper-muted); font-weight: 500; }
+@media (hover: hover) { .gps-products-more:hover { background: var(--shopper-tint); } }
 }

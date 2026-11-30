@@ -22,6 +22,14 @@ const ANIMATIONS = {
 const KEYFRAMES = '@keyframes gp-shopper-fade{from{opacity:0}}@keyframes gp-shopper-slide{from{opacity:0;transform:translateY(24px)}}@keyframes gp-shopper-pop{from{opacity:0;transform:scale(.4)}}';
 
 // Devuelve el color si es un hex válido, o vacío.
+// Esquinas donde puede ir el botón y su distancia al borde por defecto.
+const POSITIONS = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+const DEFAULT_MARGIN = 24;
+const MAX_MARGIN = 200;
+
+// Devuelve el margen si es un entero entre 0 y el máximo, o el de por defecto.
+const marginOf = value => (Number.isInteger(value) && value >= 0 && value <= MAX_MARGIN ? value : DEFAULT_MARGIN);
+
 const hexOrEmpty = value => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '');
 
 // Completa la config del botón: cada campo inválido o ausente toma su default, así una config vieja se ve como siempre.
@@ -31,6 +39,7 @@ export function launcherConfig(config) {
   const image = typeof launcher.image === 'string' && /^https:\/\/\S+$/.test(launcher.image) ? launcher.image : '';
   const icon = launcher.icon === 'none' || (launcher.icon === 'image' && image) || ICONS[launcher.icon] ? launcher.icon : 'sparkle';
   const label = typeof launcher.label === 'string' ? launcher.label.trim().slice(0, 30) : DEFAULT_LABEL;
+  const margins = launcher.margins && typeof launcher.margins === 'object' ? launcher.margins : {};
   return {
     // Sin ícono ni texto el botón quedaría vacío: vuelve al ícono por defecto
     icon: icon === 'none' && !label ? 'sparkle' : icon,
@@ -40,7 +49,21 @@ export function launcherConfig(config) {
     background: hexOrEmpty(launcher.background),
     iconColor: hexOrEmpty(launcher.iconColor),
     textColor: hexOrEmpty(launcher.textColor),
+    position: POSITIONS.includes(launcher.position) ? launcher.position : 'bottom-right',
+    margins: {
+      top: marginOf(margins.top),
+      right: marginOf(margins.right),
+      bottom: marginOf(margins.bottom),
+      left: marginOf(margins.left),
+    },
   };
+}
+
+// Devuelve dónde va el botón: lado vertical y horizontal con su distancia al borde en píxeles.
+export function launcherPlacement(config) {
+  const { position, margins } = launcherConfig(config);
+  const [vertical, horizontal] = position.split('-');
+  return { vertical, horizontal, verticalMargin: margins[vertical], horizontalMargin: margins[horizontal] };
 }
 
 // Devuelve el color de texto legible sobre un fondo hex: oscuro sobre colores claros y blanco sobre oscuros.
@@ -104,8 +127,9 @@ export function renderLauncher(button, config) {
     button.appendChild(text);
   }
   button.setAttribute('aria-label', launcher.label || DEFAULT_LABEL);
-  // Estilos: redondo si solo tiene ícono, píldora si tiene texto
-  button.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:2147483000;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;margin:0;border:0;'
+  // Estilos: en la esquina configurada, redondo si solo tiene ícono y píldora si tiene texto
+  const { vertical, horizontal, verticalMargin, horizontalMargin } = launcherPlacement(config);
+  button.style.cssText = `position:fixed;${horizontal}:${horizontalMargin}px;${vertical}:${verticalMargin}px;` + 'z-index:2147483000;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;margin:0;border:0;'
     + `background:${background};color:${launcher.textColor || readableOn(background)};font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(18,38,63,.18);`
     + (round ? 'width:52px;height:52px;padding:0;border-radius:50%;' : 'height:48px;padding:0 20px;border-radius:24px;');
   // Animación de aparición, salvo que el visitante prefiera menos movimiento
