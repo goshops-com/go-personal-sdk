@@ -38,6 +38,12 @@ const list = (cards) => render(React.createElement(ProductList, { products: [pro
 assert.match(list({}), /^<div class="products gps-products is-carousel">/);
 assert.match(list({ display: 'grid' }), /^<div class="products gps-products is-grid">/);
 assert.equal((list({}).match(/gps-card /g) || []).length, 2);
+assert.doesNotMatch(list({}), /gps-products-more/, 'con 5 o menos no hay Mostrar más');
+
+// Con más de 5 productos se ven los primeros 5 y "Mostrar más" con los que quedan
+const many = render(React.createElement(ProductList, { products: Array.from({ length: 12 }, (_, i) => ({ ...product, id: `p${i}` })), session, conversationId: 'c', messageId: 'm', cards: DEFAULT_CARDS }));
+assert.equal((many.match(/gps-card /g) || []).length, 5);
+assert.match(many, /<button type="button" class="gps-products-more">Mostrar más <span class="gps-products-more-count">\(7\)<\/span><\/button><\/div>$/);
 
 // La vista previa del admin: solo tarjetas de ejemplo en el idioma y la moneda del chat, sin encabezado
 const preview = render(React.createElement(ShowcaseProducts, { config: { ...config, language: 'en', currency: 'USD' }, appearance: appearanceOf({ cards: { display: 'list' } }) }));

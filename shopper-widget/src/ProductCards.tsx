@@ -91,10 +91,21 @@ export function ProductCard({ product, session, conversationId, messageId, cards
   </article>;
 }
 
-// Productos de una respuesta, en lista, grilla o carrusel según la config.
+// Tarjetas que se ven al principio y cuántas más suma cada "Mostrar más".
+export const PAGE_SIZE = 5;
+
+// Productos de una respuesta, en lista, grilla o carrusel según la config; muestra de a 5 con "Mostrar más".
 export function ProductList({ products, session, conversationId, messageId, cards, demo = false, cartButton, onAddToCart }: ListProps) {
+  const t = copy[session.config.language] || copy.es;
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const shown = products.slice(0, visible);
+  const remaining = products.length - shown.length;
+
   return <div className={`products gps-products is-${cards.display}`}>
-    {products.map(p => <ProductCard key={p.id} product={p} session={session} conversationId={conversationId} messageId={messageId} cards={cards} demo={demo} cartButton={cartButton} onAddToCart={onAddToCart} />)}
+    {shown.map(p => <ProductCard key={p.id} product={p} session={session} conversationId={conversationId} messageId={messageId} cards={cards} demo={demo} cartButton={cartButton} onAddToCart={onAddToCart} />)}
+    {remaining > 0 && <button type="button" className="gps-products-more" onClick={() => setVisible(count => count + PAGE_SIZE)}>
+      {t.showMore} <span className="gps-products-more-count">({remaining})</span>
+    </button>}
   </div>;
 }
 
