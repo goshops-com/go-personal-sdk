@@ -138,7 +138,9 @@
   // so profile fields can be captured there without reading a password. After
   // login, `/account/info` also exposes the authenticated customer's profile.
 
-  const IDENTITY_KEY = "gs-tn-identity";
+  // "-email": identities stored before the email became the id may hold an email typed
+  // on a form (not the account's), so they are not reused.
+  const IDENTITY_KEY = "gs-tn-identity-email";
   const PENDING_ACCOUNT_KEY = "gs-tn-account-pending";
   const PENDING_ACCOUNT_TTL = 60 * 60 * 1000;
   const ACCOUNT_FORM_SELECTOR =
@@ -279,24 +281,34 @@
 
       const pending = readPendingAccount();
       const reported = readStored(IDENTITY_KEY) || {};
+      // A form submitted since the last report may have changed the account.
       const profile =
-        reported.id === customer.id && reported.profile
+        reported.id === customer.id && reported.profile && !Object.keys(pending).length
           ? reported.profile
           : await readAccountProfile();
-      const payload = { param_updateCartFromCustomer: true };
-      ACCOUNT_FIELDS.forEach((field) => {
-        const value = pending[field] || customer.data[field] || profile[field];
+
+      // The email is the identity (see identifiesByEmail in src/api/index.js), so it
+      // only comes from the signed-in account. What was typed on a form may belong to
+      // someone else (a failed attempt before signing in another way).
+      const email = String(profile.email || customer.data.email || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        // Signing in with the numeric id would create a second customer. The next
+        // page tries again.
+        return;
+      }
+
+      const payload = { param_updateCartFromCustomer: true, email };
+      ["name", "phone"].forEach((field) => {
+        const value = profile[field] || customer.data[field] || pending[field];
         if (value) {
           payload[field] = value;
         }
       });
 
       const fields = ACCOUNT_FIELDS.map((field) => payload[field] || "").join("|");
-      const hasProfile = fields.replace(/\|/g, "").length > 0;
-
-      // Resend only when the shopper changed, or when we now hold profile
-      // fields we had not reported for them yet.
-      if (reported.id === customer.id && (!hasProfile || reported.fields === fields)) {
+      // Resend only when the shopper or their profile changed.
+      if (reported.id === customer.id && reported.fields === fields) {
+        clearStored(PENDING_ACCOUNT_KEY);
         return;
       }
 
@@ -309,7 +321,7 @@
       });
       writeStored(IDENTITY_KEY, {
         id: customer.id,
-        fields: hasProfile ? fields : "",
+        fields,
         profile: storedProfile,
       });
       clearStored(PENDING_ACCOUNT_KEY);

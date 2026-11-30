@@ -363,16 +363,17 @@ const withProvider = (data = {}) => {
   return { ...data, provider: String(provider).toLowerCase() };
 };
 
-// On VTEX the checkout can only identify a shopper by email, and the API only
-// looks a customer up by email when the login carries no id. Sending the
-// storefront's VTEX user id would split one shopper into two customers (one
-// keyed by email from the checkout, one by id from the storefront), so on VTEX
-// the email alone identifies the customer. Existing customers keyed by the
-// VTEX id still match, since the API finds them by their stored email.
+// On VTEX and Tiendanube the checkout can only identify a shopper by email, and
+// the API only looks a customer up by email when the login carries no id. Sending
+// the storefront's platform id would split one shopper into two customers (one
+// keyed by email from the checkout or an imported list, one by id from the
+// storefront), so there the email alone identifies the customer. Existing customers
+// keyed by the platform id still match, since the API finds them by their stored email.
 const VALID_LOGIN_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_IDENTITY_PROVIDERS = ["VTEX", "TIENDANUBE"];
 
 const identifiesByEmail = (provider, email) =>
-  String(provider || "").toUpperCase() === "VTEX" &&
+  EMAIL_IDENTITY_PROVIDERS.includes(String(provider || "").toUpperCase()) &&
   typeof email === "string" &&
   VALID_LOGIN_EMAIL.test(email.trim());
 
@@ -407,6 +408,8 @@ export const login = (id, data = {}) => {
     console.error("Error setting provider:", error);
   }
   if (identifiesByEmail(provider, data.email)) {
+    // The API matches the stored email exactly (it only lowercases).
+    data.email = data.email.trim().toLowerCase();
     delete data.customerId;
   } else {
     data.customerId = id;

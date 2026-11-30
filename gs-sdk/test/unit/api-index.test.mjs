@@ -603,6 +603,15 @@ test('on VTEX login keeps the id when there is no usable email', async () => {
   assert.deepEqual(calls[1].body, { customerId: 'vtex-user-3', provider: 'vtex' });
 });
 
+test('on Tiendanube login identifies by the normalized email only', async () => {
+  window.gsConfig.options.provider = 'TiendaNube';
+  const calls = mockFetch(() => ({ ok: true }));
+
+  await api.login('344323370', { email: ' Ana@Example.com ', name: 'Ana' });
+
+  assert.deepEqual(calls[0].body, { email: 'ana@example.com', name: 'Ana', provider: 'tiendanube' });
+});
+
 test('on a VTEX page a login before init (no gsConfig yet) still identifies by email only', async () => {
   const savedConfig = window.gsConfig;
   try {
