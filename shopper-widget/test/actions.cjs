@@ -96,7 +96,7 @@ const render = (request, state) => renderToStaticMarkup(React.createElement(Stor
   assert.match(added, /¡Sumado! <span aria-hidden="true">✓<\/span>/);
   assert.match(render(cart, { status: 'running' }), /role="status" class="gps-action-status">Agregando…/);
   assert.match(render(cart, { status: 'done', result: { ok: true } }), /role="status" class="gps-action-status">Agregado al carrito <span aria-hidden="true">✓<\/span><\/p>/);
-  assert.match(render(cart, { status: 'failed', result: { ok: false, error: 'variant_required' } }), /Elegí talle o color.*<a class="gps-action-link" href="https:\/\/shop.test\/p1" target="_top">Ver producto<\/a>/);
+  assert.match(render(cart, { status: 'failed', result: { ok: false, error: 'variant_required' } }), /Elige la talla o el color en la página del producto\..*<a class="gps-action-link" href="https:\/\/shop.test\/p1" target="_top">Ver producto<\/a>/);
   assert.doesNotMatch(render(cart, { status: 'failed', result: { ok: false, error: 'out_of_stock' } }), /Ver producto/);
   assert.match(render(cart, { status: 'cancelled' }), /No se agregó al carrito/);
   const past = render({ ...cart, product: { ...product, image: null, quantity: 1 } });
