@@ -7,7 +7,7 @@ import type { copy } from './copy';
 
 export type ActionStatus = 'choose' | 'confirm' | 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
 export type ActionState = { status: ActionStatus; result?: ActionResult; variant?: Variant };
-type Texts = (typeof copy)['es'];
+type Texts = (typeof copy)[keyof typeof copy];
 type Confirm = CartAppearance['confirm'];
 // Confirmación con los textos del chat, para cuando la tienda no configuró los propios.
 const DEFAULT_CONFIRM: Confirm = { question: '', confirmLabel: '', cancelLabel: '', successLabel: '', background: '', color: '' };
@@ -45,6 +45,7 @@ function CartStatus({ request, state, t, confirm, onConfirm, onCancel, onChoose,
         <VariantPicker
           options={optionsOf(request.product!.options, variants)}
           variants={variants}
+          labels={t.variantLabels}
           submitLabel={confirm.confirmLabel || t.addToCart}
           onChange={onPreview}
           onPick={onChoose} />

@@ -7,6 +7,7 @@ export type Selection = Record<string, string>;
 type PickerProps = {
   options: VariantOption[];
   variants: Variant[];
+  labels: Readonly<Record<string, string>>;
   submitLabel: string;
   onChange?: (variant: Variant | null) => void;
   onPick: (variant: Variant) => void;
@@ -51,7 +52,7 @@ export function toggleValue(selection: Selection, name: string, value: string): 
 }
 
 // Filas de opciones con sus valores y el botón para agregar la variante elegida.
-export function VariantPicker({ options, variants, submitLabel, onChange, onPick }: PickerProps) {
+export function VariantPicker({ options, variants, labels, submitLabel, onChange, onPick }: PickerProps) {
   const [selection, setSelection] = useState<Selection>({});
   const variant = selectedVariant(options, variants, selection);
 
@@ -62,21 +63,28 @@ export function VariantPicker({ options, variants, submitLabel, onChange, onPick
   const choose = (name: string, value: string) => setSelection(current => toggleValue(current, name, value));
 
   return <div className="gps-variant-picker">
-    {choosableOptions(options, variants).map(option => <div key={option.name} className="gps-variant-option" role="radiogroup" aria-label={option.name}>
-      <span className="gps-variant-name">{option.name}</span>
-      <div className="gps-variant-values">
-        {option.values.map(value => {
-          // Solo se muestran los valores con stock para lo ya elegido, y el que está elegido
-          const selected = selection[option.name] === value;
-          if (!selected && !isValueAvailable(variants, selection, option.name, value)) return null;
-          return <button key={value} type="button" role="radio" className={selected ? 'gps-variant-value is-selected' : 'gps-variant-value'}
-            aria-checked={selected ? 'true' : 'false'}
-            onClick={() => choose(option.name, value)}>
-            {value}
-          </button>;
-        })}
-      </div>
-    </div>)}
+    {choosableOptions(options, variants).map(option => {
+      const labelKey = option.name.trim().toLowerCase();
+      const label = Object.hasOwn(labels, labelKey) ? labels[labelKey] : option.name;
+
+      return <div key={option.name} className="gps-variant-option" role="radiogroup" aria-label={label}>
+        <span className="gps-variant-name">{label}</span>
+        <div className="gps-variant-values">
+          {option.values.map(value => {
+            // Muestra los valores compatibles con la selección y el valor elegido.
+            const selected = selection[option.name] === value;
+            if (!selected && !isValueAvailable(variants, selection, option.name, value)) return null;
+
+            return <button key={value} type="button" role="radio"
+              className={selected ? 'gps-variant-value is-selected' : 'gps-variant-value'}
+              aria-checked={selected ? 'true' : 'false'}
+              onClick={() => choose(option.name, value)}>
+              {value}
+            </button>;
+          })}
+        </div>
+      </div>;
+    })}
     <button type="button" className="gps-variant-submit" disabled={!variant} onClick={() => variant && onPick(variant)}>{submitLabel}</button>
   </div>;
 }

@@ -62,13 +62,26 @@ const OPTIONS = [{ name: 'Color', values: ['Blanco', 'Negro'] }, { name: 'Talla'
   assert.deepEqual(toggleValue({ Color: 'Negro' }, 'Color', 'Blanco'), { Color: 'Blanco' });
 
   // El selector dibuja una fila por opción con sus valores; sin elegir, el botón está deshabilitado
-  const picker = render(React.createElement(VariantPicker, { options: OPTIONS, variants: VARIANTS, submitLabel: 'Agregar', onPick: () => {} }));
+  const picker = render(React.createElement(VariantPicker, {
+    options: OPTIONS,
+    variants: VARIANTS,
+    labels: t.variantLabels,
+    submitLabel: 'Agregar',
+    onPick: () => {},
+  }));
   assert.equal((picker.match(/class="gps-variant-option"/g) || []).length, 2, 'Material tiene un solo valor y no se muestra');
-  assert.match(picker, /<span class="gps-variant-name">Talla<\/span>/);
+  assert.match(picker, /aria-label="Elige talla"><span class="gps-variant-name">Elige talla<\/span>/);
+  assert.match(picker, /aria-label="Elige color"><span class="gps-variant-name">Elige color<\/span>/);
   assert.doesNotMatch(picker, />15<\/button>/, 'los valores sin stock no se muestran');
   assert.doesNotMatch(picker, /is-unavailable|disabled="">1/, 'nada tachado ni deshabilitado');
   assert.match(picker, /<button type="button" role="radio" class="gps-variant-value" aria-checked="false">17<\/button>/);
-  const beigePicker = render(React.createElement(VariantPicker, { options: ALL_COLORS, variants: BEIGE, submitLabel: 'Agregar', onPick: () => {} }));
+  const beigePicker = render(React.createElement(VariantPicker, {
+    options: ALL_COLORS,
+    variants: BEIGE,
+    labels: t.variantLabels,
+    submitLabel: 'Agregar',
+    onPick: () => {},
+  }));
   assert.equal((beigePicker.match(/class="gps-variant-option"/g) || []).length, 1);
   assert.doesNotMatch(beigePicker, /Rosado|Lila|Beige|XS|XXL/);
   assert.match(picker, /<button type="button" class="gps-variant-submit" disabled="">Agregar<\/button>/);
@@ -93,7 +106,7 @@ const OPTIONS = [{ name: 'Color', values: ['Blanco', 'Negro'] }, { name: 'Talla'
   const request = { id: 'action-1', action: 'add_to_cart', chooseVariant: true, product: { id: 'p1', name: 'Zapatilla', url: 'https://shop.test/p1', image: 'https://img.test/z.jpg', options: OPTIONS, variants: VARIANTS } };
   const action = (state, extra = {}) => render(React.createElement(StoreAction, { request: { ...request, ...extra }, state, t, onConfirm: () => {}, onCancel: () => {} }));
   const choosing = action({ status: 'choose' });
-  assert.match(choosing, /class="gps-action-question-text">Elegí la variante para agregarla\.<\/p><div class="gps-variant-picker">/);
+  assert.match(choosing, /class="gps-action-question-text">Elige la variante para agregarla\.<\/p><div class="gps-variant-picker">/);
   assert.match(choosing, /class="gps-variant-submit" disabled="">Agregar al carrito<\/button>/);
   const added = action({ status: 'done', result: { ok: true }, variant: VARIANTS[2] });
   assert.match(added, /<img class="gps-action-image" src="https:\/\/img.test\/negro.jpg"/);

@@ -83,6 +83,7 @@ export function ProductCard({ product, session, conversationId, messageId, cards
         {picking && <VariantPicker
           options={optionsOf(product.options, variants)}
           variants={variants}
+          labels={t.variantLabels}
           submitLabel={cartButton?.label || t.addToCart}
           onChange={setPreview}
           onPick={variant => void addToCart(variant)} />}
