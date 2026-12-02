@@ -152,6 +152,7 @@ export const init = async (clientId, options) => {
   if (isTokenValid()) {
     const obj = getToken();
     const session = getSession();
+    window.gsConfig.disableGa4 = session.disableGa4 === true;
     executeInitialLoad(clientId, session, options);
     subscribeQueue();
     // El client id, igual que cuando la sesion se crea: quien llama lo usa
@@ -190,6 +191,7 @@ export const init = async (clientId, options) => {
       gaId: gaId,
     });
     setSession(obj);
+    window.gsConfig.disableGa4 = obj.disableGa4 === true;
 
     if (obj.hasSessionSplitTraffic) {
       markSessionEvent();

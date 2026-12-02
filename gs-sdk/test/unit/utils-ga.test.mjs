@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { beforeEach, afterEach, mock } from 'node:test';
 import { resetDom, setUrl, mockFetch, seedSession } from './helpers/env.mjs';
 import {
+  GA4_DISABLED_CLIENT_IDS,
   getGAId,
   markSessionEvent,
   checkURLEvents,
@@ -122,6 +123,38 @@ test('checkURLEvents survives a dataLayer that throws and a malformed query stri
   setUrl('https://shop.example/?ev_name=%E0%A4%A');
   checkURLEvents();
   assert.equal(errorLog.mock.calls.at(-1).arguments[0], 'Error checking URL events:');
+});
+
+// Exercises both GA4 transports and skips product lookups used only by analytics.
+test('excluded clients never send SDK events to gtag or dataLayer', async (t) => {
+  const clientId = 'BR-ga4-disabled-test';
+  GA4_DISABLED_CLIENT_IDS.add(clientId);
+  t.after(() => GA4_DISABLED_CLIENT_IDS.delete(clientId));
+
+  window.gsConfig.clientId = clientId;
+  window.dataLayer = [];
+  setUrl('https://shop.example/?ev_name=promo_click');
+  seedSession();
+  const requests = mockFetch(() => ITEM);
+
+  // Checks the URL event, session marker, ecommerce helper and raw dataLayer.
+  installGtag();
+  checkURLEvents();
+  markSessionEvent();
+  trackGopersonalProductClick(ITEM, 'Home', 1);
+  trackGopersonalToDataLayer({ event: 'raw' });
+  assert.deepEqual(gtagCalls, []);
+
+  // Checks the dataLayer fallback and the helpers that resolve product details.
+  delete globalThis.gtag;
+  trackGopersonalCustomEvent('custom_event', { value: 1 });
+  await trackGopersonalProductClickById('p1');
+  await trackGopersonalProductClickByField('sku', 'sku-1');
+  await trackGopersonalProductAddToCart('p1');
+
+  assert.deepEqual(window.dataLayer, []);
+  assert.deepEqual(requests, []);
+  assert.equal(errorLog.mock.callCount(), 0);
 });
 
 test('parseItemsForGA4 maps items to GA4 items with 1-based index and defaults', () => {

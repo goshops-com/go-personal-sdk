@@ -1,6 +1,16 @@
 import { getItemById, getItems } from '../api';
 import { getParam } from './urlParam';
 
+// IDs completos de inicialización del SDK, incluido el prefijo cuando corresponda.
+export const GA4_DISABLED_CLIENT_IDS = new Set([]);
+
+// Comprueba si el SDK debe omitir los eventos de GA4 para el cliente actual.
+function isGa4Disabled() {
+    if (typeof window === 'undefined') return false;
+    const config = window.gsConfig;
+    return config?.disableGa4 === true || GA4_DISABLED_CLIENT_IDS.has(config?.clientId);
+}
+
 export const getGAId = () => {
     try {
         const cookies = document.cookie.split('; ');
@@ -23,6 +33,8 @@ export const getGAId = () => {
 };
 
 export const markSessionEvent = () => {
+    if (isGa4Disabled()) return;
+
     try {
         if (typeof gtag === 'function') {
             gtag('event', 'gopersonal_present', {
@@ -51,6 +63,8 @@ function getUrlParams() {
   }
 
 function sendGa4Event(eventName, eventParams) {
+    if (isGa4Disabled()) return;
+
     console.log('sending ga4 event', eventName, eventParams);
     
     if (typeof gtag === 'function') {
@@ -174,6 +188,8 @@ function getGA4MeasurementId() {
   
 
 function gopersonalTrack(eventName, eventData) {
+    if (isGa4Disabled()) return;
+
     // If the parameter gsIncludeDraft is true, don't track the event
     if(getParam('gsIncludeDraft') == 'true') {
         return;
@@ -245,6 +261,8 @@ export const trackGopersonalBannerClick = (promotion) => {
 };
 
 export const trackGopersonalProductClickById = async (itemId, listName = 'gopersonal_list', index = 0) => {
+    if (isGa4Disabled()) return;
+
     const item = await getItemById(itemId);
     const enhancedItem = parseItemForGA4(item, index, listName);
     const eventData = {
@@ -255,6 +273,8 @@ export const trackGopersonalProductClickById = async (itemId, listName = 'gopers
 };
 
 export const trackGopersonalProductClickByField = async (field, value, listName = 'gopersonal_list', index = 0) => {
+    if (isGa4Disabled()) return;
+
     const result = await getItems({ where: { [field]: value }, limit: 1 });
     const item = result?.resultData?.[0];
     if (!item) return;
@@ -297,6 +317,8 @@ export const trackGopersonalSearchResultClick = (product) => {
 };
 
 export const trackGopersonalProductAddToCart = async (itemId, listName = 'gopersonal_list') => {
+    if (isGa4Disabled()) return;
+
     const item = await getItemById(itemId);
     const enhancedItem = parseItemForGA4(item, 0, listName);
     const eventData = {
@@ -311,6 +333,8 @@ export const trackGopersonalCustomEvent = (event,params) => {
 };
 
 export const trackGopersonalToDataLayer = (params) => {
+    if (isGa4Disabled()) return;
+
     if (typeof window !== 'undefined' && window.dataLayer && Array.isArray(window.dataLayer)) {
         window.dataLayer.push(params);
     } else {
