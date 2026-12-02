@@ -5,6 +5,7 @@ import {
   FakeIntersectionObserver, flush, mockFetch, resetDom, seedSession,
 } from './helpers/env.mjs';
 import GSSDK from '../../src/index.js';
+import { GA4_DISABLED_CLIENT_IDS } from '../../src/utils/ga.js';
 
 // index.js defines these two on import; resetDom() drops every window.gs* global.
 const sdkLog = window.gsLog;
@@ -292,6 +293,64 @@ test('GSSDK reports a GA4 event carried by the URL even without other actions', 
 
   assert.deepEqual(window.dataLayer, [{ event: 'newsletter_open' }]);
   assert.equal(calls.filter((call) => call.method === 'PATCH').length, 0);
+});
+
+// Checks that exclusion follows the full initialization ID and preserves Discover tracking.
+test('GSSDK excludes a client from GA4 while still sending its interaction to Discover', async (t) => {
+  const clientId = 'BR-ga4-disabled-test';
+  GA4_DISABLED_CLIENT_IDS.add(clientId);
+  t.after(() => GA4_DISABLED_CLIENT_IDS.delete(clientId));
+
+  page({ url: 'https://shop.example/p?ev_name=promo_click&gsImpressionId=imp-1' });
+  window.dataLayer = [];
+  const gtag = t.mock.fn();
+  globalThis.gtag = gtag;
+  t.after(() => { delete globalThis.gtag; });
+
+  // Initializes a split-traffic session that would normally report GA4 presence.
+  const calls = api(path => path === '/channel/init'
+    ? { ...SESSION, hasSessionSplitTraffic: true }
+    : undefined);
+  const sdk = await boot({}, clientId);
+  await sdk.addInteraction({ event: 'view', item: 'p1' });
+
+  assert.equal(find(calls, 'POST', '/channel/init').body.clientId, 'ga4-disabled-test');
+  const interaction = find(calls, 'POST', '/interaction');
+  assert.equal(interaction.body.impressionId, 'imp-1');
+  assert.equal(interaction.body.item, 'p1');
+  assert.equal(gtag.mock.callCount(), 0);
+  assert.deepEqual(window.dataLayer, []);
+});
+
+// Verifica que GA4 use la configuración de la sesión nueva y de la sesión cacheada.
+test('GSSDK reuses the project GA4 setting and refreshes it on a new session', async (t) => {
+  page({ url: 'https://shop.example/p?ev_name=promo_click' });
+  window.dataLayer = [];
+  const gtag = t.mock.fn();
+  globalThis.gtag = gtag;
+  t.after(() => { delete globalThis.gtag; });
+
+  let session = { ...SESSION, disableGa4: true, hasSessionSplitTraffic: true };
+  const calls = api(path => path === '/channel/init' ? session : undefined);
+
+  // Inicializa dos veces con la misma sesión para comprobar ambos caminos.
+  const sdk = await boot();
+  sdk.trackGopersonalCustomEvent('product_seen', {});
+  const reusedSdk = await boot();
+  reusedSdk.trackGopersonalToDataLayer({ event: 'widget_open' });
+
+  assert.equal(gtag.mock.callCount(), 0);
+  assert.deepEqual(window.dataLayer, []);
+  assert.equal(calls.filter(call => rel(call.url) === '/channel/init').length, 1);
+
+  // Renueva la sesión con la respuesta de un proyecto que volvió a activar GA4.
+  seedKnownSession({ ts: '2000-01-01T00:00:00Z', disableGa4: true });
+  session = SESSION;
+  await boot();
+
+  assert.deepEqual(gtag.mock.calls.map(call => call.arguments[1]), ['promo_click']);
+  assert.deepEqual(window.dataLayer, [{ event: 'promo_click' }]);
+  assert.equal(calls.filter(call => rel(call.url) === '/channel/init').length, 2);
 });
 
 test('GSSDK runs no URL action on a plain URL', async () => {
