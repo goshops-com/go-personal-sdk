@@ -343,12 +343,16 @@ test('GSSDK reuses the project GA4 setting and refreshes it on a new session', a
   assert.deepEqual(window.dataLayer, []);
   assert.equal(calls.filter(call => rel(call.url) === '/channel/init').length, 1);
 
+  // Con force, el evento propio se envía aunque GA4 esté desactivado.
+  sdk.trackGopersonalCustomEvent('forced_event', { a: 1 }, { force: true });
+  assert.deepEqual(gtag.mock.calls.map(call => call.arguments[1]), ['forced_event']);
+
   // Renueva la sesión con la respuesta de un proyecto que volvió a activar GA4.
   seedKnownSession({ ts: '2000-01-01T00:00:00Z', disableGa4: true });
   session = SESSION;
   await boot();
 
-  assert.deepEqual(gtag.mock.calls.map(call => call.arguments[1]), ['promo_click']);
+  assert.deepEqual(gtag.mock.calls.map(call => call.arguments[1]), ['forced_event', 'promo_click']);
   assert.deepEqual(window.dataLayer, [{ event: 'promo_click' }]);
   assert.equal(calls.filter(call => rel(call.url) === '/channel/init').length, 2);
 });

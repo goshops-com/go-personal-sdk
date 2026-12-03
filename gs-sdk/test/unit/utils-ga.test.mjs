@@ -157,6 +157,36 @@ test('excluded clients never send SDK events to gtag or dataLayer', async (t) =>
   assert.equal(errorLog.mock.callCount(), 0);
 });
 
+// Verifica que force envíe el evento propio aunque GA4 esté desactivado, salvo en vistas previas.
+test('trackGopersonalCustomEvent with force sends the event even when GA4 is disabled', (t) => {
+  const clientId = 'BR-ga4-disabled-force';
+  GA4_DISABLED_CLIENT_IDS.add(clientId);
+  t.after(() => GA4_DISABLED_CLIENT_IDS.delete(clientId));
+  window.gsConfig.clientId = clientId;
+
+  // Sin force, o con un valor que no es true, no se envía nada.
+  installGtag();
+  trackGopersonalCustomEvent('custom_event', { a: 1 });
+  trackGopersonalCustomEvent('custom_event', { a: 1 }, { force: 'yes' });
+  trackGopersonalCustomEvent('custom_event', { a: 1 }, null);
+  assert.deepEqual(gtagCalls, []);
+
+  // Con force se envía por gtag con los datos tal cual.
+  trackGopersonalCustomEvent('forced_event', { a: 1 }, { force: true });
+  assert.deepEqual(gtagCalls, [['event', 'forced_event', { a: 1 }]]);
+
+  // Sin gtag, force también llega al dataLayer.
+  delete globalThis.gtag;
+  window.dataLayer = [];
+  trackGopersonalCustomEvent('forced_event', { b: 2 }, { force: true });
+  assert.deepEqual(window.dataLayer, [{ event: 'forced_event', b: 2 }]);
+
+  // Las vistas previas de borradores siguen sin trackear.
+  setUrl('https://shop.example/?gsIncludeDraft=true');
+  trackGopersonalCustomEvent('forced_event', { c: 3 }, { force: true });
+  assert.equal(window.dataLayer.length, 1);
+});
+
 test('parseItemsForGA4 maps items to GA4 items with 1-based index and defaults', () => {
   assert.deepEqual(parseItemsForGA4(undefined, 'Home'), []);
   assert.deepEqual(parseItemsForGA4('nope', 'Home'), []);

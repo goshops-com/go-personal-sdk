@@ -295,7 +295,7 @@ const initSDK = async (clientId, options = {}) => {
       trackGopersonalSearchResults: (products) => trackGopersonalSearchResults(products),
       trackGopersonalSearchResultClick: (product) => trackGopersonalSearchResultClick(product),
       trackGopersonalProductAddToCart: (itemId, listName) => trackGopersonalProductAddToCart(itemId, listName),
-      trackGopersonalCustomEvent: (event, params) => trackGopersonalCustomEvent(event, params),
+      trackGopersonalCustomEvent: (event, params, options) => trackGopersonalCustomEvent(event, params, options),
       parseItemsForGA4: (items, listName) => parseItemsForGA4(items, listName),
       trackGopersonalToDataLayer: (params) => trackGopersonalToDataLayer(params),
       invalidateContentCache: () => invalidateContentCache(),

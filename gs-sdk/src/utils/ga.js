@@ -187,8 +187,9 @@ function getGA4MeasurementId() {
   
   
 
-function gopersonalTrack(eventName, eventData) {
-    if (isGa4Disabled()) return;
+// Envía el evento a gtag o al dataLayer; con force lo envía aunque GA4 esté desactivado para el cliente.
+function gopersonalTrack(eventName, eventData, { force = false } = {}) {
+    if (!force && isGa4Disabled()) return;
 
     // If the parameter gsIncludeDraft is true, don't track the event
     if(getParam('gsIncludeDraft') == 'true') {
@@ -328,8 +329,9 @@ export const trackGopersonalProductAddToCart = async (itemId, listName = 'gopers
     gopersonalTrack('add_to_cart', eventData);   
 };
 
-export const trackGopersonalCustomEvent = (event,params) => {
-    gopersonalTrack(event, params);    
+// Envía un evento propio a GA4; options.force lo envía aunque GA4 esté desactivado para el cliente.
+export const trackGopersonalCustomEvent = (event, params, options = {}) => {
+    gopersonalTrack(event, params, { force: options?.force === true });
 };
 
 export const trackGopersonalToDataLayer = (params) => {
