@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach, afterEach, mock } from 'node:test';
 import { resetDom, setUrl, mockFetch, seedSession, jsonResponse } from './helpers/env.mjs';
-import { bestProducts, byContext, openImpression } from '../../src/api/recommendation.js';
+import { bestProducts, byContext, createImpression, openImpression } from '../../src/api/recommendation.js';
 
 // Project that resolves the product variant by page URL (src/utils/productLookup.js).
 const URL_LOOKUP_PROJECT = '69f9fd15bcb8468256ba4565';
@@ -170,5 +170,42 @@ test('openImpression resolves to undefined when the request fails', async () => 
   window.gsImpressionIds = [];
   mockFetch(() => jsonResponse({}, { status: 500 }));
   assert.equal(await openImpression('imp-2'), undefined);
+  assert.equal(console.error.mock.calls.length, 1);
+});
+
+test('createImpression sends the ids with the personalization and resolves with the impression id', async () => {
+  const calls = mockFetch(() => ({ impressionId: 'imp-1' }));
+
+  const impressionId = await createImpression({
+    ids: ['p1', 2],
+    content: 'c1',
+    variant: 'v1',
+    target: 't1',
+    strategy: 'search_results',
+  });
+
+  assert.equal(impressionId, 'imp-1');
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(pathOf(calls[0]), '/recommendations/impression');
+  assert.deepEqual(calls[0].body, {
+    ids: ['p1', 2],
+    content: 'c1',
+    variant: 'v1',
+    target: 't1',
+    strategy: 'search_results',
+  });
+});
+
+test('createImpression skips the request when there are no ids', async () => {
+  const calls = mockFetch();
+  assert.equal(await createImpression(), null);
+  assert.equal(await createImpression({ ids: [] }), null);
+  assert.equal(await createImpression({ ids: 'p1' }), null);
+  assert.equal(calls.length, 0);
+});
+
+test('createImpression resolves to null when the request fails', async () => {
+  mockFetch(() => jsonResponse({}, { status: 400 }));
+  assert.equal(await createImpression({ ids: ['p1'] }), null);
   assert.equal(console.error.mock.calls.length, 1);
 });

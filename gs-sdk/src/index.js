@@ -4,7 +4,7 @@ import {
   getRanking, reRank, setPreferences, updateState, getItemById, getItemsByIds, init, triggerJourney, clearSharedSession, getState, getAffinity, getAffinityCustomer, getLoyalty, addBulkInteractions, addFeedback, addItemFeedback, getItemFeedbackSummary, getItemFeedbackComments, getCurrentSession, downloadSearchAutocompleteIndex, searchFilterFacelets, searchAutoFilter, searchChat, searchBulk, isSearch, setCustomerCookies, updateCustomerData, getSearchHistory, getTopSearches, searchAutocomplete, orderMenu, getLastInteraction, setEmailSubscription
 } from './api';
 import { getContent, getContentByContext, observeElementInView, openImpression as openImpressionForContent, createContentImpression, clickContentImpression, getContentImpressionId, trackURLClicked, sendContentEvent, initPreviewListener, invalidateContentCache, purgeContentCache, getSeenContents } from './api/content';
-import { bestProducts, byContext, openImpression as openImpressionForRecommendation } from './api/recommendation';
+import { bestProducts, byContext, createImpression as createRecoImpression, openImpression as openImpressionForRecommendation } from './api/recommendation';
 import { executeActions } from './actions/addToCart';
 import { executeActions as executeSearchActions } from './actions/search';
 import { executeActions as executeSessionActions, debugSession } from './actions/sessionAction';
@@ -256,6 +256,7 @@ const initSDK = async (clientId, options = {}) => {
       getFieldValues: (params) => getFieldValues(params),
       bestProducts: (params) => bestProducts(params),
       recommendationByContex: (params) => byContext(params),
+      createRecoImpression: (params) => createRecoImpression(params),
       getContent: (contentId, options = {}) => getContent(contentId, options),
       getContentByContext: (context, options) => getContentByContext(context, options),
       clearSharedSession: () => clearSharedSession(clientId),
