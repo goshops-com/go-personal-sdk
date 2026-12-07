@@ -112,6 +112,32 @@ export const byContext = async (options = {}) => {
   }
 };
 
+// Registra la impresión de productos que ya muestra el front y devuelve su impressionId
+export const createImpression = async (options = {}) => {
+  // Sin productos no hay impresión que registrar
+  const ids = options.ids;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return null;
+  }
+
+  // Envía los ids junto a la personalización a la que pertenecen
+  const body = {
+    ids,
+    content: options.content,
+    variant: options.variant,
+    target: options.target,
+    strategy: options.strategy,
+  };
+
+  try {
+    const response = await httpPost("/recommendations/impression", body);
+    return response.impressionId || null;
+  } catch (error) {
+    console.error("Error creating recommendation impression:", error);
+    return null;
+  }
+};
+
 export const openImpression = async (impressionId) => {
   try {
     if (

@@ -871,6 +871,22 @@ test('gsSDK.recommendationByContex asks for recommendations with the strategy an
   });
 });
 
+test('gsSDK.createRecoImpression registers the products shown and resolves with the impression id', async () => {
+  const calls = api((path) => (path === '/recommendations/impression' ? { impressionId: 'imp-9' } : undefined));
+  const sdk = await boot();
+  calls.length = 0;
+
+  const result = await sdk.createRecoImpression({ ids: ['p1', 'p2'], content: 'c1', variant: 'v1', target: 't1' });
+
+  assert.equal(result, 'imp-9');
+  assert.deepEqual(find(calls, 'POST', '/recommendations/impression').body, {
+    ids: ['p1', 'p2'],
+    content: 'c1',
+    variant: 'v1',
+    target: 't1',
+  });
+});
+
 test('gsSDK.getContent asks for the personalised content', async () => {
   const calls = api();
   const sdk = await boot();
@@ -1171,7 +1187,7 @@ test('every method of the public API is exercised by this file', async () => {
     ...REQUESTS.map(([name]) => name),
     'logout', 'getSession', 'getCurrentSession', 'reorderCategories', 'getLastInteraction', 'addBulkInteractions',
     'getCart', 'onCartChange', 'orderMenu', 'imageSearch', 'voiceSearch', 'uploadImage', 'loadPlugin',
-    'getItemsByIds', 'getItemsByParentIds', 'getFenicioCards', 'recommendationByContex', 'getContent',
+    'getItemsByIds', 'getItemsByParentIds', 'getFenicioCards', 'recommendationByContex', 'createRecoImpression', 'getContent',
     'getContentByContext', 'clearSharedSession', 'setSharedToken', 'getSharedToken', 'observeElementInView',
     'openImpressionContent', 'createContentImpression', 'getContentImpressionId', 'getSeenContents',
     'getCurrentGeoIPLocation', 'trackError', 'sendContentEvent', 'invalidateContentCache', 'track', 'flushEvents',
