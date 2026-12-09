@@ -1,7 +1,6 @@
 // Guarda en localStorage la última respuesta de getAffinity del visitante actual
 const STORAGE_KEY = "gs_affinity_cache";
 const MAX_AGE = 30 * 60 * 1000;
-const REFRESH_AFTER = 60 * 1000;
 
 // Lee la entrada guardada, o null si no hay o está corrupta
 function readEntry() {
@@ -32,15 +31,6 @@ export function getCachedAffinity(owner) {
   }
 
   return entry.data;
-}
-
-// Indica si la entrada guardada ya merece pedirse de nuevo en segundo plano
-export function isAffinityStale(owner) {
-  const entry = readEntry();
-  if (!entry || entry.owner !== owner) {
-    return true;
-  }
-  return Date.now() - entry.ts > REFRESH_AFTER;
 }
 
 // Guarda la respuesta del servidor para este visitante

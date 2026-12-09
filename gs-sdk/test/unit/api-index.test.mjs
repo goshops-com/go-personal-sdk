@@ -763,23 +763,28 @@ for (const [name, call, method, path, body] of [
 const AFFINITY = { productAffinity: { category: [{ id: 'Remeras', score: 4 }] }, customerAffinityEmbedding: [0.6, 0.8] };
 const NEWER_AFFINITY = { productAffinity: { category: [{ id: 'Jeans', score: 2 }] }, customerAffinityEmbedding: [0.8, 0.6] };
 
-test('getAffinity answers the saved affinity without waiting and refreshes it after a minute', async () => {
+test('getAffinity answers the saved affinity without waiting and refreshes it on every call', async () => {
   let response = AFFINITY;
   const calls = mockFetch(() => response);
 
   assert.deepEqual(await api.getAffinity(), AFFINITY);
   assert.equal(calls.length, 1);
 
-  // Within the minute: saved affinity, no request
+  // Saved affinity at once, refreshed in the background for the next call
   response = NEWER_AFFINITY;
-  assert.deepEqual(await api.getAffinity(), AFFINITY);
-  assert.equal(calls.length, 1);
-
-  // After the minute: saved affinity at once, refreshed in the background
-  mock.timers.tick(60 * 1000 + 1);
   assert.deepEqual(await api.getAffinity(), AFFINITY);
   await flush();
   assert.equal(calls.length, 2);
+  assert.deepEqual(await api.getAffinity(), NEWER_AFFINITY);
+});
+
+test('getAffinity waits for the server when the saved affinity is older than 30 minutes', async () => {
+  let response = AFFINITY;
+  mockFetch(() => response);
+  await api.getAffinity();
+
+  response = NEWER_AFFINITY;
+  mock.timers.tick(30 * 60 * 1000 + 1);
   assert.deepEqual(await api.getAffinity(), NEWER_AFFINITY);
 });
 

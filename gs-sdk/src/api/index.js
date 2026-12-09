@@ -31,7 +31,6 @@ import { getProductUrlLookup } from "../utils/productLookup";
 import {
   getCachedAffinity,
   setCachedAffinity,
-  isAffinityStale,
   clearAffinityCache,
 } from "../utils/affinityCache";
 import { notifyCartInteraction } from "./cart";
@@ -1132,9 +1131,7 @@ export const getAffinity = async (params = {}) => {
   }
 
   // Con afinidad guardada se responde al instante y se refresca en segundo plano
-  if (isAffinityStale(owner)) {
-    fetchAffinity().catch(() => {});
-  }
+  fetchAffinity().catch(() => {});
   return cached;
 };
 

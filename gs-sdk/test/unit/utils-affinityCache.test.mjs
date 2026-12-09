@@ -4,7 +4,6 @@ import { resetDom } from './helpers/env.mjs';
 import {
   getCachedAffinity,
   setCachedAffinity,
-  isAffinityStale,
   clearAffinityCache,
 } from '../../src/utils/affinityCache.js';
 
@@ -42,15 +41,6 @@ test('expires after 30 minutes', () => {
   assert.equal(getCachedAffinity(OWNER), null);
 });
 
-test('is stale after a minute, or when there is nothing for the visitor', () => {
-  assert.equal(isAffinityStale(OWNER), true);
-  setCachedAffinity(OWNER, WITH_VECTOR);
-  assert.equal(isAffinityStale(OWNER), false);
-  assert.equal(isAffinityStale('project-1::customer-9'), true);
-  mock.timers.tick(MINUTE + 1);
-  assert.equal(isAffinityStale(OWNER), true);
-});
-
 test('does not save empty responses', () => {
   setCachedAffinity(OWNER, {});
   setCachedAffinity(OWNER, null);
@@ -69,7 +59,6 @@ test('a response without vector does not replace a saved vector of the same visi
 test('a corrupt entry reads as empty', () => {
   localStorage.setItem('gs_affinity_cache', '{not json');
   assert.equal(getCachedAffinity(OWNER), null);
-  assert.equal(isAffinityStale(OWNER), true);
 });
 
 test('clearAffinityCache removes the saved affinity', () => {
