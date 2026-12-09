@@ -28,6 +28,12 @@ import {
 import { setupContentSelector } from "../utils/configure";
 import { getContentByContext, invalidateContentCache } from "./content";
 import { getProductUrlLookup } from "../utils/productLookup";
+import {
+  getCachedAffinity,
+  setCachedAffinity,
+  isAffinityStale,
+  clearAffinityCache,
+} from "../utils/affinityCache";
 import { notifyCartInteraction } from "./cart";
 import { getSharedToken, clearToken } from "../utils/session";
 import { initVendorFenicio } from "../vendors/fenicio";
@@ -396,6 +402,7 @@ const resolveLoginProvider = () => {
 };
 
 export const login = (id, data = {}) => {
+  clearAffinityCache();
   addDataToSession("customer_id", id);
   if (data.email) {
     addDataToSession("customer_email", data.email);
@@ -432,6 +439,7 @@ export const getCustomerSession = () => {
 };
 
 export const loginEmail = (email) => {
+  clearAffinityCache();
   return httpPost(`/channel/login`, { email: email });
 };
 
@@ -1081,8 +1089,53 @@ export const getState = (params = {}) => {
   return httpGet(`/channel/state`);
 };
 
-export const getAffinity = (params = {}) => {
-  return httpGet(`/channel/whoiam/affinity`);
+// Pedido de afinidad en curso, compartido por las llamadas simultáneas
+let affinityRequest = null;
+
+// Identifica al visitante de la afinidad guardada: proyecto y customer o sesión
+function affinityOwner() {
+  const session = getSession();
+  const visitor = session.customer_id || session.sessionId || "";
+  return `${session.project || ""}::${visitor}`;
+}
+
+// Pide la afinidad al servidor y la guarda en localStorage
+function fetchAffinity() {
+  if (affinityRequest) {
+    return affinityRequest;
+  }
+
+  const owner = affinityOwner();
+  affinityRequest = httpGet(`/channel/whoiam/affinity`)
+    .then((data) => {
+      setCachedAffinity(owner, data);
+      return data;
+    })
+    .finally(() => {
+      affinityRequest = null;
+    });
+  return affinityRequest;
+}
+
+// Devuelve la afinidad del visitante: la guardada al instante, o la del servidor con ignoreCache
+export const getAffinity = async (params = {}) => {
+  // Con ignoreCache siempre se espera la respuesta del servidor
+  if (params.ignoreCache) {
+    return fetchAffinity();
+  }
+
+  // Sin afinidad guardada se espera la respuesta del servidor
+  const owner = affinityOwner();
+  const cached = getCachedAffinity(owner);
+  if (!cached) {
+    return fetchAffinity();
+  }
+
+  // Con afinidad guardada se responde al instante y se refresca en segundo plano
+  if (isAffinityStale(owner)) {
+    fetchAffinity().catch(() => {});
+  }
+  return cached;
 };
 
 export const getAffinityCustomer = (params = {}) => {

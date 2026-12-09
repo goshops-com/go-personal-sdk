@@ -261,7 +261,7 @@ const initSDK = async (clientId, options = {}) => {
       getContentByContext: (context, options) => getContentByContext(context, options),
       clearSharedSession: () => clearSharedSession(clientId),
       getState: (params = {}) => getState(params),
-      getAffinity: () => getAffinity(),
+      getAffinity: (params = {}) => getAffinity(params),
       getAffinityCustomer: () => getAffinityCustomer(),
       getLoyalty: () => getLoyalty(),
       addBulkInteractions: (interactions) => addBulkInteractions(interactions),

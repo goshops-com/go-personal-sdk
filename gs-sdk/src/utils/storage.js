@@ -1,3 +1,5 @@
+import { clearAffinityCache } from "./affinityCache";
+
 const key = "gs-v-1";
 const GS_VUUID = "gs_vuuid";
 const GS_GAID = "gs_gaid";
@@ -195,6 +197,7 @@ export const setSession = (data = {}, preserveTs = false) => {
 
 export const clearSession = () => {
   removeStorageItem(key);
+  clearAffinityCache();
   localStorage.removeItem("gs_content_seen");
   localStorage.removeItem(GS_CONTENT_IMPRESSIONS);
   localStorage.removeItem(GS_SEEN_CONTENTS);

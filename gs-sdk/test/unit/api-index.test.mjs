@@ -757,6 +757,84 @@ for (const [name, call, method, path, body] of [
 }
 
 // ---------------------------------------------------------------------------------------------
+// getAffinity (localStorage cache)
+// ---------------------------------------------------------------------------------------------
+
+const AFFINITY = { productAffinity: { category: [{ id: 'Remeras', score: 4 }] }, customerAffinityEmbedding: [0.6, 0.8] };
+const NEWER_AFFINITY = { productAffinity: { category: [{ id: 'Jeans', score: 2 }] }, customerAffinityEmbedding: [0.8, 0.6] };
+
+test('getAffinity answers the saved affinity without waiting and refreshes it after a minute', async () => {
+  let response = AFFINITY;
+  const calls = mockFetch(() => response);
+
+  assert.deepEqual(await api.getAffinity(), AFFINITY);
+  assert.equal(calls.length, 1);
+
+  // Within the minute: saved affinity, no request
+  response = NEWER_AFFINITY;
+  assert.deepEqual(await api.getAffinity(), AFFINITY);
+  assert.equal(calls.length, 1);
+
+  // After the minute: saved affinity at once, refreshed in the background
+  mock.timers.tick(60 * 1000 + 1);
+  assert.deepEqual(await api.getAffinity(), AFFINITY);
+  await flush();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(await api.getAffinity(), NEWER_AFFINITY);
+});
+
+test('getAffinity with ignoreCache waits for the server and saves the answer', async () => {
+  let response = AFFINITY;
+  const calls = mockFetch(() => response);
+  await api.getAffinity();
+
+  response = NEWER_AFFINITY;
+  assert.deepEqual(await api.getAffinity({ ignoreCache: true }), NEWER_AFFINITY);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(await api.getAffinity(), NEWER_AFFINITY);
+});
+
+test('getAffinity shares one request between simultaneous calls', async () => {
+  const calls = mockFetch(() => AFFINITY);
+  const [first, second] = await Promise.all([api.getAffinity(), api.getAffinity()]);
+  assert.deepEqual(first, AFFINITY);
+  assert.deepEqual(second, AFFINITY);
+  assert.equal(calls.length, 1);
+});
+
+test('getAffinity does not reuse the affinity of another visitor', async () => {
+  const calls = mockFetch(() => AFFINITY);
+  await api.getAffinity();
+
+  seedSession({ customer_id: 'customer-1' });
+  await api.getAffinity();
+  assert.equal(calls.length, 2);
+});
+
+test('getAffinity rejects when the server fails and there is nothing saved', async () => {
+  mockFetch(() => jsonResponse({}, { status: 500 }));
+  await assert.rejects(api.getAffinity(), /GET request failed: 500/);
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+});
+
+test('login, loginEmail and logout drop the saved affinity', async () => {
+  mockFetch(() => AFFINITY);
+
+  await api.getAffinity();
+  await api.loginEmail('ana@example.com');
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+
+  await api.getAffinity();
+  await api.login('customer-1');
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+
+  await api.getAffinity();
+  window.gsResetSession = () => {};
+  await api.logout(CLIENT);
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+});
+
+// ---------------------------------------------------------------------------------------------
 // interactions
 // ---------------------------------------------------------------------------------------------
 
