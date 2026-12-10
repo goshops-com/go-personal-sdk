@@ -85,17 +85,13 @@ test('does not reuse the affinity saved for another visitor', async () => {
   assert.equal(stored().key, 'project-1::customer-1');
 });
 
-test('an answer without vector does not replace a saved vector, unless it expired', async () => {
+test('an answer without vector replaces the saved one', async () => {
   let response = AFFINITY;
   mockFetch(() => response);
   await getAffinity();
 
   response = WITHOUT_VECTOR;
   await getAffinity({ ignoreCache: true });
-  assert.deepEqual(stored().data, AFFINITY);
-
-  mock.timers.tick(30 * MINUTE + 1);
-  await getAffinity();
   assert.deepEqual(stored().data, WITHOUT_VECTOR);
 });
 

@@ -18,18 +18,10 @@ export function readAffinityCache(key) {
   }
 }
 
-// Guarda la respuesta, salvo que venga vacía o sin vector teniendo uno guardado
+// Guarda la última respuesta del servidor, salvo que venga vacía
 export function saveAffinityCache(key, data) {
   // Una respuesta vacía (error del servidor) no se guarda
   if (!data || Object.keys(data).length === 0) {
-    return;
-  }
-
-  // Una respuesta sin vector no pisa un vector vigente del mismo visitante
-  const previous = readAffinityCache(key);
-  const hadVector = Array.isArray(previous?.customerAffinityEmbedding);
-  const hasVector = Array.isArray(data.customerAffinityEmbedding);
-  if (hadVector && !hasVector) {
     return;
   }
 
