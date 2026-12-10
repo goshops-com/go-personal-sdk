@@ -28,7 +28,11 @@ import {
 import { setupContentSelector } from "../utils/configure";
 import { getContentByContext, invalidateContentCache } from "./content";
 import { getProductUrlLookup } from "../utils/productLookup";
-import { clearAffinityCache } from "./affinity";
+import {
+  readAffinityCache,
+  saveAffinityCache,
+  clearAffinityCache,
+} from "../utils/affinityCache";
 import { notifyCartInteraction } from "./cart";
 import { getSharedToken, clearToken } from "../utils/session";
 import { initVendorFenicio } from "../vendors/fenicio";
@@ -1083,6 +1087,40 @@ export const setPreferences = (params) => {
 
 export const getState = (params = {}) => {
   return httpGet(`/channel/state`);
+};
+
+// Clave de la afinidad guardada: proyecto y customer, o sesión si es anónimo
+function getAffinityCacheKey() {
+  const session = getSession();
+  const visitor = session.customer_id || session.sessionId || "";
+  return `${session.project || ""}::${visitor}`;
+}
+
+// Pide la afinidad al servidor y la guarda con la clave del visitante que la pidió
+async function fetchAffinity(key) {
+  const data = await httpGet(`/channel/whoiam/affinity`);
+  saveAffinityCache(key, data);
+  return data;
+}
+
+// Devuelve la afinidad guardada al instante y la refresca; sin guardada o con ignoreCache, espera al servidor
+export const getAffinity = async (params = {}) => {
+  const key = getAffinityCacheKey();
+
+  // Con ignoreCache siempre se espera la respuesta del servidor
+  if (params.ignoreCache) {
+    return fetchAffinity(key);
+  }
+
+  // Sin afinidad guardada se espera la respuesta del servidor
+  const cached = readAffinityCache(key);
+  if (!cached) {
+    return fetchAffinity(key);
+  }
+
+  // Con afinidad guardada se responde al instante y se refresca en segundo plano
+  fetchAffinity(key).catch(() => {});
+  return cached;
 };
 
 export const getAffinityCustomer = (params = {}) => {

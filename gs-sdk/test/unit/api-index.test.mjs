@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test, { beforeEach, afterEach, mock } from 'node:test';
 import { resetDom, setUrl, mockFetch, seedSession, flush, jsonResponse } from './helpers/env.mjs';
 import * as api from '../../src/api/index.js';
-import { getAffinity } from '../../src/api/affinity.js';
 
 const CLIENT = 'clientA';
 const SHARED_ORIGIN = 'https://sdk.gopersonal.ai';
@@ -763,15 +762,15 @@ for (const [name, call, method, path, body] of [
 test('login, loginEmail and logout drop the saved affinity', async () => {
   mockFetch(() => ({ customerAffinityEmbedding: [0.6, 0.8] }));
 
-  await getAffinity();
+  await api.getAffinity();
   await api.loginEmail('ana@example.com');
   assert.equal(localStorage.getItem('gs_affinity_cache'), null);
 
-  await getAffinity();
+  await api.getAffinity();
   await api.login('customer-1');
   assert.equal(localStorage.getItem('gs_affinity_cache'), null);
 
-  await getAffinity();
+  await api.getAffinity();
   window.gsResetSession = () => {};
   await api.logout(CLIENT);
   assert.equal(localStorage.getItem('gs_affinity_cache'), null);

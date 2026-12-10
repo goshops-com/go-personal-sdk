@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach, afterEach, mock } from 'node:test';
 import { resetDom, mockFetch, seedSession, flush, jsonResponse } from './helpers/env.mjs';
-import { getAffinity, clearAffinityCache } from '../../src/api/affinity.js';
+import { getAffinity } from '../../src/api/index.js';
+import { clearAffinityCache } from '../../src/utils/affinityCache.js';
 
 const MINUTE = 60 * 1000;
 const AFFINITY = { productAffinity: { category: [{ id: 'Remeras', score: 4 }] }, customerAffinityEmbedding: [0.6, 0.8] };
