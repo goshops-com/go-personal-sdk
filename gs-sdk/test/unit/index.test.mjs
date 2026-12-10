@@ -887,16 +887,15 @@ test('gsSDK.createRecoImpression registers the products shown and resolves with 
   });
 });
 
-test('gsSDK.getAffinity passes ignoreCache through to skip the saved affinity', async () => {
-  const calls = api();
+test('gsSDK.getAffinity passes ignoreCache through to wait for the server', async () => {
+  let affinity = { customerAffinityEmbedding: [0.6, 0.8] };
+  api((path) => (path === '/channel/whoiam/affinity' ? affinity : undefined));
   const sdk = await boot();
-  calls.length = 0;
+  const saved = await sdk.getAffinity();
 
-  await sdk.getAffinity();
-  await sdk.getAffinity();
-  await sdk.getAffinity({ ignoreCache: true });
-
-  assert.equal(calls.filter((call) => rel(call.url) === '/channel/whoiam/affinity').length, 2);
+  affinity = { customerAffinityEmbedding: [0.8, 0.6] };
+  assert.deepEqual(await sdk.getAffinity(), saved);
+  assert.deepEqual(await sdk.getAffinity({ ignoreCache: true }), affinity);
 });
 
 test('gsSDK.getContent asks for the personalised content', async () => {

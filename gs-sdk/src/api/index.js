@@ -28,11 +28,7 @@ import {
 import { setupContentSelector } from "../utils/configure";
 import { getContentByContext, invalidateContentCache } from "./content";
 import { getProductUrlLookup } from "../utils/productLookup";
-import {
-  getCachedAffinity,
-  setCachedAffinity,
-  clearAffinityCache,
-} from "../utils/affinityCache";
+import { clearAffinityCache } from "./affinity";
 import { notifyCartInteraction } from "./cart";
 import { getSharedToken, clearToken } from "../utils/session";
 import { initVendorFenicio } from "../vendors/fenicio";
@@ -700,6 +696,7 @@ export const logout = (clientId) => {
   // arrancar, y despues de clearSession salia con `Bearer undefined`.
   const request = httpPost(`/channel/logout`, { clientId });
   clearSession();
+  clearAffinityCache();
   window.gsResetSession();
   return request;
 };
@@ -1086,53 +1083,6 @@ export const setPreferences = (params) => {
 
 export const getState = (params = {}) => {
   return httpGet(`/channel/state`);
-};
-
-// Pedido de afinidad en curso, compartido por las llamadas simultáneas
-let affinityRequest = null;
-
-// Identifica al visitante de la afinidad guardada: proyecto y customer o sesión
-function affinityOwner() {
-  const session = getSession();
-  const visitor = session.customer_id || session.sessionId || "";
-  return `${session.project || ""}::${visitor}`;
-}
-
-// Pide la afinidad al servidor y la guarda en localStorage
-function fetchAffinity() {
-  if (affinityRequest) {
-    return affinityRequest;
-  }
-
-  const owner = affinityOwner();
-  affinityRequest = httpGet(`/channel/whoiam/affinity`)
-    .then((data) => {
-      setCachedAffinity(owner, data);
-      return data;
-    })
-    .finally(() => {
-      affinityRequest = null;
-    });
-  return affinityRequest;
-}
-
-// Devuelve la afinidad del visitante: la guardada al instante, o la del servidor con ignoreCache
-export const getAffinity = async (params = {}) => {
-  // Con ignoreCache siempre se espera la respuesta del servidor
-  if (params.ignoreCache) {
-    return fetchAffinity();
-  }
-
-  // Sin afinidad guardada se espera la respuesta del servidor
-  const owner = affinityOwner();
-  const cached = getCachedAffinity(owner);
-  if (!cached) {
-    return fetchAffinity();
-  }
-
-  // Con afinidad guardada se responde al instante y se refresca en segundo plano
-  fetchAffinity().catch(() => {});
-  return cached;
 };
 
 export const getAffinityCustomer = (params = {}) => {
