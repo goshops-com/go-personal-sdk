@@ -735,7 +735,6 @@ for (const [name, call, method, path, body] of [
   ['getFieldValues (default field)', () => api.getFieldValues({}), 'GET', '/item/custom-attributes/category'],
   ['getFieldValues', () => api.getFieldValues({ field: 'brand' }), 'GET', '/item/custom-attributes/brand'],
   ['setPreferences', () => api.setPreferences({ size: 'M' }), 'PUT', '/channel/preferences', { size: 'M' }],
-  ['getAffinity', () => api.getAffinity(), 'GET', '/channel/whoiam/affinity'],
   ['getAffinityCustomer', () => api.getAffinityCustomer(), 'GET', '/channel/whoiam?includeCustomer=true'],
   ['getLoyalty', () => api.getLoyalty(), 'GET', '/personal/loyalty'],
   ['getSearchHistory', () => api.getSearchHistory(), 'GET', '/channel/search-history?limit=10'],
@@ -755,6 +754,27 @@ for (const [name, call, method, path, body] of [
     }
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// affinity cache
+// ---------------------------------------------------------------------------------------------
+
+test('login, loginEmail and logout drop the saved affinity', async () => {
+  mockFetch(() => ({ customerAffinityEmbedding: [0.6, 0.8] }));
+
+  await api.getAffinity();
+  await api.loginEmail('ana@example.com');
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+
+  await api.getAffinity();
+  await api.login('customer-1');
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+
+  await api.getAffinity();
+  window.gsResetSession = () => {};
+  await api.logout(CLIENT);
+  assert.equal(localStorage.getItem('gs_affinity_cache'), null);
+});
 
 // ---------------------------------------------------------------------------------------------
 // interactions
