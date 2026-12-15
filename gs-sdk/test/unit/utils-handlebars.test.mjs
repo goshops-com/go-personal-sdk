@@ -243,6 +243,26 @@ test('renderTemplate overrides social proof and strategy variables with the valu
   );
 });
 
+test('renderTemplate uses the live_activity value resolved by the API instead of the saved configuration', () => {
+  const config = { selection: 'recent', event: 'purchase', windowMinutes: 60, pickFrom: 10 };
+  const variables = [
+    { name: 'ultima', type: { id: 'live_activity' }, value: config },
+    { name: 'pop', type: { id: 'live_activity' }, value: { ...config, selection: 'popular' } },
+    { name: 'vacia', type: { id: 'live_activity' }, value: config },
+  ];
+  const data = {
+    variables: [
+      { name: 'ultima', type: { id: 'live_activity' }, value: { item: { name: 'Buzo' }, timestamp: '2026-12-15T11:55:00.000Z' } },
+      { name: 'pop', type: { id: 'live_activity' }, value: { item: { name: 'Remera' }, count: 12 } },
+      { name: 'vacia', type: { id: 'live_activity' }, value: null },
+    ],
+  };
+  assert.equal(
+    renderTemplate('{{ultima.item.name}} {{ultima.timestamp}}|{{pop.item.name}} {{pop.count}}|{{#if vacia}}x{{/if}}', variables, data),
+    'Buzo 2026-12-15T11:55:00.000Z|Remera 12|',
+  );
+});
+
 test('renderTemplate serializes a list coming from a strategy variable in data.variables', () => {
   const data = {
     variables: [{ name: 'ids', type: { id: 'list', options: [{ type: 'strategy' }] }, value: [1, 2] }],

@@ -132,6 +132,8 @@ function addItemVariables(variables, recommendations) {
 // Variable "Propiedad de cliente" (Hola {{name}}): el API manda en data.variables
 // solo el valor de esa propiedad para el cliente de la sesión.
 const CUSTOMER_PROPERTY_TYPE = 'customer_property';
+// Variable "Actividad en vivo": el API manda { item, timestamp } o { item, count }, o null sin actividad.
+const LIVE_ACTIVITY_TYPE = 'live_activity';
 
 function customerPropertyDefault(variable) {
   return variable?.defaultValue == null ? '' : String(variable.defaultValue);
@@ -202,6 +204,7 @@ export function renderTemplate(template, variablesArray, data) {
     data.variables
       .filter((variable) =>
         variable?.type?.id === 'social_proof' ||
+        variable?.type?.id === LIVE_ACTIVITY_TYPE ||
         variable?.type?.id === CUSTOMER_PROPERTY_TYPE ||
         isStrategyVariable(variable)
       )
