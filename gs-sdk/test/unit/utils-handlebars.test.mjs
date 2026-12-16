@@ -243,24 +243,33 @@ test('renderTemplate overrides social proof and strategy variables with the valu
   );
 });
 
-test('renderTemplate uses the live_activity value resolved by the API instead of the saved configuration', () => {
-  const config = { selection: 'recent', event: 'purchase', windowMinutes: 60, pickFrom: 10 };
+test('renderTemplate passes the live_activity value resolved by the API as JSON text', () => {
+  const config = { selection: 'recent', event: 'purchase', windowMinutes: 60, pickFrom: 10, limit: 5 };
   const variables = [
-    { name: 'ultima', type: { id: 'live_activity' }, value: config },
-    { name: 'pop', type: { id: 'live_activity' }, value: { ...config, selection: 'popular' } },
+    { name: 'ultimas', type: { id: 'live_activity' }, value: config },
     { name: 'vacia', type: { id: 'live_activity' }, value: config },
   ];
+  const ultimas = {
+    config,
+    items: [{ item: { name: 'Buzo' }, timestamp: '2026-12-15T11:55:00.000Z' }],
+  };
+  const vacia = { config, items: [] };
   const data = {
     variables: [
-      { name: 'ultima', type: { id: 'live_activity' }, value: { item: { name: 'Buzo' }, timestamp: '2026-12-15T11:55:00.000Z' } },
-      { name: 'pop', type: { id: 'live_activity' }, value: { item: { name: 'Remera' }, count: 12 } },
-      { name: 'vacia', type: { id: 'live_activity' }, value: null },
+      { name: 'ultimas', type: { id: 'live_activity' }, value: ultimas },
+      { name: 'vacia', type: { id: 'live_activity' }, value: vacia },
     ],
   };
-  assert.equal(
-    renderTemplate('{{ultima.item.name}} {{ultima.timestamp}}|{{pop.item.name}} {{pop.count}}|{{#if vacia}}x{{/if}}', variables, data),
-    'Buzo 2026-12-15T11:55:00.000Z|Remera 12|',
-  );
+  const html = renderTemplate('{{{ultimas}}}|{{{vacia}}}', variables, data);
+  const [first, second] = html.split('|');
+  assert.deepEqual(JSON.parse(first), ultimas);
+  assert.deepEqual(JSON.parse(second), vacia);
+});
+
+test('renderTemplate without the API value passes the saved live_activity configuration as JSON text', () => {
+  const config = { selection: 'popular', event: 'cart', windowMinutes: 1440, pickFrom: 1, limit: 3 };
+  const variables = [{ name: 'pop', type: { id: 'live_activity' }, value: config }];
+  assert.deepEqual(JSON.parse(renderTemplate('{{{pop}}}', variables)), config);
 });
 
 test('renderTemplate serializes a list coming from a strategy variable in data.variables', () => {

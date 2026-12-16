@@ -134,6 +134,8 @@ function addItemVariables(variables, recommendations) {
 const CUSTOMER_PROPERTY_TYPE = 'customer_property';
 // Variable "Actividad en vivo": el API manda { item, timestamp } o { item, count }, o null sin actividad.
 const LIVE_ACTIVITY_TYPE = 'live_activity';
+// Tipos de variable que el template recibe como texto JSON.
+const JSON_VARIABLE_TYPES = ['list', LIVE_ACTIVITY_TYPE];
 
 function customerPropertyDefault(variable) {
   return variable?.defaultValue == null ? '' : String(variable.defaultValue);
@@ -185,7 +187,7 @@ export function renderTemplate(template, variablesArray, data) {
   for (let variable of variablesArray) {
     if (!['gs_recoStrategy', 'gs_recoCount'].includes(variable.type.id)) {
       try {
-        if (variable.type.id == 'list') {
+        if (JSON_VARIABLE_TYPES.includes(variable.type.id)) {
           variablesObject[variable.name] = JSON.stringify(variable.value);
         } else if (variable.type.id == CUSTOMER_PROPERTY_TYPE) {
           // En la plantilla el value es la propiedad elegida, no el dato del
@@ -218,10 +220,12 @@ export function renderTemplate(template, variablesArray, data) {
             : value;
           return;
         }
-        variablesObject[variable.name] =
-          variable?.type?.id === 'list'
-            ? JSON.stringify(variable.value)
-            : variable.value;
+        // Listas y Actividad en vivo llegan como texto JSON, para usarlas en el JS del contenido
+        if (JSON_VARIABLE_TYPES.includes(variable?.type?.id)) {
+          variablesObject[variable.name] = JSON.stringify(variable.value);
+          return;
+        }
+        variablesObject[variable.name] = variable.value;
       });
   }
 
