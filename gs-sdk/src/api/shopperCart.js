@@ -29,6 +29,11 @@ function shopifyHandle(url) {
   try { return (new URL(url, window.location.origin).pathname.match(/\/products\/([^/?#]+)/) || [])[1] || null; } catch (_) { return null; }
 }
 
+// Avisa al theme de Shopify que el carrito cambió, para que recargue el minicart y el contador del header.
+function refreshShopifyMinicart() {
+  document.dispatchEvent(new CustomEvent('cart:refresh', { bubbles: true }));
+}
+
 // Adaptador de Shopify: agrega con /cart/add.js y, sin variante, la busca en /products/<handle>.js.
 const shopify = {
   async add({ variantId, url, quantity }) {
@@ -48,7 +53,10 @@ const shopify = {
 
     // Agrega al carrito de la sesión del visitante
     const { status } = await storeJson('/cart/add.js', { method: 'POST', body: JSON.stringify({ items: [{ id: Number(variant) || variant, quantity }] }) });
-    if (status === 200) return { ok: true };
+    if (status === 200) {
+      refreshShopifyMinicart();
+      return { ok: true };
+    }
     return { ok: false, error: status === 422 ? 'out_of_stock' : 'failed' };
   },
 };

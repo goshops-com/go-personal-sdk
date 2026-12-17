@@ -55,6 +55,17 @@ test('Shopify con variante agrega directo a /cart/add.js y devuelve la URL del c
   assert.equal(calls[0].init.credentials, 'same-origin');
 });
 
+test('Shopify avisa al theme con cart:refresh solo cuando el producto se agregó', async () => {
+  const events = [];
+  document.addEventListener('cart:refresh', (event) => events.push(event));
+  mockFetch(() => ({ items: [] }));
+  await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' }));
+  assert.equal(events.length, 1);
+  mockFetch(() => jsonResponse({ description: 'sold out' }, { status: 422 }));
+  await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' }));
+  assert.equal(events.length, 1, 'un agregado fallido no refresca el minicart');
+});
+
 test('Shopify sin variante usa la única disponible del producto, o pide elegir, o avisa sin stock', async () => {
   const product = (variants) => mockFetch((url) => (url.endsWith('/products/zapatillas-trekking.js') ? { variants } : { items: [] }));
   let calls = product([{ id: 1, available: false }, { id: 2, available: true }]);
