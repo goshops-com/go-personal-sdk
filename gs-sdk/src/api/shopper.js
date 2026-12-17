@@ -24,18 +24,18 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
     return result;
   }
   context = normalizeContext(context);
-  const panel = document.createElement('section');
+  const panel = document.createElement('section'); panel.id = 'gp_personal_shopper_panel';
   panel.setAttribute('aria-label', 'Personal Shopper'); panel.hidden = !embedded;
   // Store themes often override the browser's [hidden] rule (including iframes).
   function visible(element, show) {
     element.hidden = !show;
     element.style.setProperty('display', show ? 'block' : 'none', 'important');
   }
-  const iframe = document.createElement('iframe');
+  const iframe = document.createElement('iframe'); iframe.id = 'gp_personal_shopper_iframe';
   iframe.title = 'Personal Shopper'; iframe.style.cssText = 'display:block;width:100%;height:100%;border:0;background:white;';
   // Permite que el chat use el micrófono para las preguntas por voz
   iframe.allow = 'microphone';
-  const error = document.createElement('p'); error.setAttribute('role', 'alert'); error.hidden = true;
+  const error = document.createElement('p'); error.id = 'gp_personal_shopper_error'; error.setAttribute('role', 'alert'); error.hidden = true;
   error.style.cssText = 'padding:20px;font:14px/1.6 system-ui;color:#9c3737;';
   let bootstrap = null; let expiresAt = 0; let refreshing = null; let ready = false; let destroyed = false; let renewal;
   let conversationId = null; let ownerKey = null;
@@ -51,7 +51,7 @@ export function mountShopper({ widgetUrl, container = null, context = {}, cart =
   const handledActions = new Set();
   // Si el chat estaba abierto antes de navegar a esta página desde una acción, se vuelve a abrir
   let reopen = consumeReopen();
-  const launcher = document.createElement('button'); launcher.type = 'button';
+  const launcher = document.createElement('button'); launcher.type = 'button'; launcher.id = 'gp_personal_shopper_launcher';
   launcher.setAttribute('aria-expanded', 'false');
   if (!embedded) panel.style.cssText = 'position:fixed;z-index:2147483001;border-radius:16px;overflow:hidden;box-shadow:0 8px 40px #0002;border:1px solid #e9e7ed;background:white;';
   else panel.style.cssText = 'position:relative;width:100%;height:100%;min-height:480px;';

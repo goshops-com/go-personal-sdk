@@ -147,15 +147,17 @@ export function renderLauncher(button, config, isMobile = false) {
   // Contenido: ícono o imagen y el texto
   button.replaceChildren();
   if (launcher.icon === 'image') {
-    const img = document.createElement('img');
+    const img = document.createElement('img'); img.id = 'gp_personal_shopper_launcher_icon';
     img.src = launcher.image; img.alt = '';
     img.style.cssText = `display:block;flex:none;width:${round ? 28 : 22}px;height:${round ? 28 : 22}px;object-fit:contain;border-radius:6px;`;
     button.appendChild(img);
   } else if (launcher.icon !== 'none') {
-    button.appendChild(iconElement(launcher.icon, launcher.iconColor || readableOn(background)));
+    const icon = iconElement(launcher.icon, launcher.iconColor || readableOn(background));
+    icon.id = 'gp_personal_shopper_launcher_icon';
+    button.appendChild(icon);
   }
   if (launcher.label) {
-    const text = document.createElement('span');
+    const text = document.createElement('span'); text.id = 'gp_personal_shopper_launcher_label';
     text.textContent = launcher.label;
     text.style.cssText = 'min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;';
     button.appendChild(text);

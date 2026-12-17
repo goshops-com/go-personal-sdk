@@ -228,6 +228,18 @@ test('mounting the floating launcher does not bootstrap until it is opened', asy
   assert.equal(panel.style.position, 'fixed');
 });
 
+test('the panel, iframe, error and launcher have ids the store can target', async () => {
+  shopperFetch(() => bootstrapResponse());
+  mount();
+  await flush();
+
+  const { panel, iframe, error, launcher } = parts();
+  assert.equal(panel.id, 'gp_personal_shopper_panel');
+  assert.equal(iframe.id, 'gp_personal_shopper_iframe');
+  assert.equal(error.id, 'gp_personal_shopper_error');
+  assert.equal(launcher.id, 'gp_personal_shopper_launcher');
+});
+
 test('clicking the launcher opens the panel, bootstraps and loads the widget; clicking again hides it', async () => {
   const calls = shopperFetch(() => bootstrapResponse());
   mount();

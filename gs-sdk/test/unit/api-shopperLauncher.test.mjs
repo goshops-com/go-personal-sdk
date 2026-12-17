@@ -51,6 +51,15 @@ test('sin texto el botón es redondo y solo ícono; sin ícono es solo texto', (
   assert.equal(text.textContent, 'Asistente');
 });
 
+test('el ícono, la imagen y el texto del botón tienen ids que la tienda puede usar', () => {
+  const withIcon = render(withLauncher({ icon: 'bag', label: 'Te ayudo' }));
+  assert.equal(withIcon.querySelector('svg').id, 'gp_personal_shopper_launcher_icon');
+  assert.equal(withIcon.querySelector('span').id, 'gp_personal_shopper_launcher_label');
+
+  const withImage = render(withLauncher({ icon: 'image', image: 'https://assets.test/logo.png', label: '' }));
+  assert.equal(withImage.querySelector('img').id, 'gp_personal_shopper_launcher_icon');
+});
+
 test('una imagen https reemplaza al ícono; una URL que no es https usa el ícono por defecto', () => {
   const image = render(withLauncher({ icon: 'image', image: 'https://assets.test/logo.png', label: '' }));
   assert.equal(image.querySelector('img').src, 'https://assets.test/logo.png');
