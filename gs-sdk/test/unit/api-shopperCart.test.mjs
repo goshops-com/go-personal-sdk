@@ -66,6 +66,40 @@ test('Shopify avisa al theme con cart:refresh solo cuando el producto se agregó
   assert.equal(events.length, 1, 'un agregado fallido no refresca el minicart');
 });
 
+test('Shopify abre el minicart con el botón del carrito del theme solo cuando el producto se agregó', async () => {
+  // Vision y otros themes de Fuel abren el drawer con su propio handler
+  document.body.innerHTML = '<a id="cart-drawer-toggle" href="/cart">Carrito</a>';
+  const toggle = document.getElementById('cart-drawer-toggle');
+  let opened = 0;
+  toggle.addEventListener('click', (event) => { event.preventDefault(); opened++; });
+  mockFetch(() => jsonResponse({ description: 'sold out' }, { status: 422 }));
+  await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' }));
+  assert.equal(opened, 0, 'un agregado fallido no abre el minicart');
+  mockFetch(() => ({ items: [] }));
+  await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' }));
+  assert.equal(opened, 1);
+});
+
+test('Shopify sin minicart no navega al carrito, y sin botón del carrito no hace nada', async () => {
+  // Dawn con carrito en página: el clic queda cancelado y no lleva a /cart
+  document.body.innerHTML = '<a id="cart-icon-bubble" href="/cart">Carrito</a>';
+  const clicks = [];
+  document.getElementById('cart-icon-bubble').addEventListener('click', (event) => clicks.push(event));
+  mockFetch(() => ({ items: [] }));
+  assert.deepEqual(await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' })), { ok: true });
+  assert.equal(clicks.length, 1);
+  assert.equal(clicks[0].defaultPrevented, true);
+
+  // Después del agregado, un clic del visitante en el carrito navega normalmente
+  const later = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  document.getElementById('cart-icon-bubble').dispatchEvent(later);
+  assert.equal(later.defaultPrevented, false);
+
+  // Sin botón del carrito el agregado igual es exitoso
+  document.body.innerHTML = '';
+  assert.deepEqual(await resolveCart({ provider: 'Shopify' }).add(item({ variantId: '4455' })), { ok: true });
+});
+
 test('Shopify sin variante usa la única disponible del producto, o pide elegir, o avisa sin stock', async () => {
   const product = (variants) => mockFetch((url) => (url.endsWith('/products/zapatillas-trekking.js') ? { variants } : { items: [] }));
   let calls = product([{ id: 1, available: false }, { id: 2, available: true }]);

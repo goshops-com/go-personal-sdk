@@ -34,6 +34,24 @@ function refreshShopifyMinicart() {
   document.dispatchEvent(new CustomEvent('cart:refresh', { bubbles: true }));
 }
 
+// Botones del carrito que abren el minicart: Vision y otros themes de Fuel, y Dawn y sus derivados.
+const SHOPIFY_CART_TOGGLES = ['#cart-drawer-toggle', '#cart-icon-bubble'];
+
+// Abre el minicart del theme con un clic en su botón del carrito, sin dejar que navegue a la página del carrito.
+function openShopifyMinicart() {
+  const toggle = SHOPIFY_CART_TOGGLES.map(selector => document.querySelector(selector)).find(Boolean);
+  if (!toggle) return;
+
+  // Si el theme no abre un minicart con ese clic, el link no lleva a /cart
+  const stayOnPage = event => event.preventDefault();
+  window.addEventListener('click', stayOnPage, { once: true });
+  try {
+    toggle.click();
+  } finally {
+    window.removeEventListener('click', stayOnPage);
+  }
+}
+
 // Adaptador de Shopify: agrega con /cart/add.js y, sin variante, la busca en /products/<handle>.js.
 const shopify = {
   async add({ variantId, url, quantity }) {
@@ -55,6 +73,7 @@ const shopify = {
     const { status } = await storeJson('/cart/add.js', { method: 'POST', body: JSON.stringify({ items: [{ id: Number(variant) || variant, quantity }] }) });
     if (status === 200) {
       refreshShopifyMinicart();
+      openShopifyMinicart();
       return { ok: true };
     }
     return { ok: false, error: status === 422 ? 'out_of_stock' : 'failed' };
