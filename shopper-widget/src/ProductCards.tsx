@@ -72,6 +72,7 @@ export function ProductCard({ product, session, conversationId, messageId, cards
       {image ? <img src={image} alt="" loading="lazy" /> : <span aria-hidden="true">◇</span>}
     </div>
     <div className="product-details">{cards.showBrand && product.brand && <span className="brand gps-card-brand">{product.brand}</span>}<h3 className="gps-card-name"><a className="gps-card-link" href={product.url} target="_blank" rel="noopener noreferrer" onClick={e => { if (demo) { e.preventDefault(); return; } event('product_click'); }}>{product.name}</a></h3>
+      {product.color && <span className="product-color gps-card-color">{product.color}</span>}
       {cards.showPrice && <div className="product-foot"><strong className={product.price === null ? 'price price-unknown gps-card-price' : 'price gps-card-price'}>{price}</strong></div>}
       {onAddToCart && <div className={`product-cart gps-card-cart is-${cart?.status || 'idle'}`} data-gps-status={cart?.status || 'idle'}>
         {!picking && <button type="button" className={soldOut ? 'gps-card-add is-soldout' : 'gps-card-add'}

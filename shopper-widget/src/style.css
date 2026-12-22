@@ -85,6 +85,7 @@ button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px sol
 .product-details { display: flex; flex-direction: column; min-width: 0; padding: 2px 4px 2px 0; }
 .brand { overflow: hidden; color: var(--shopper-muted); font-size: 11px; font-weight: 500; letter-spacing: .04em; line-height: 1.4; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .brand:empty { display: none; }
+.product-color { overflow: hidden; margin-top: 2px; color: var(--shopper-muted); font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .product h3 { display: -webkit-box; margin: 2px 0 0; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .product-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: auto; padding-top: 8px; }
 .price { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
