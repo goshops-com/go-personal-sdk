@@ -9,6 +9,7 @@ export type Product = {
   image: string | null;
   url: string;
   brand: string;
+  color?: string;
   description?: string;
   options?: VariantOption[];
   variants?: Variant[];

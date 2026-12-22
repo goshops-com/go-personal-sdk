@@ -33,6 +33,10 @@ assert.match(card({}, { price: null }), /class="price price-unknown gps-card-pri
 assert.match(card({}, { image: null }), /<span aria-hidden="true">◇<\/span>/);
 assert.doesNotMatch(card({}, { brand: '' }), /gps-card-brand/);
 
+// El color va debajo del nombre, en gris; sin color no se dibuja
+assert.match(card({}, { color: 'Beige' }), /<\/h3><span class="product-color gps-card-color">Beige<\/span>/);
+assert.doesNotMatch(base, /gps-card-color/);
+
 // La lista usa la disposición configurada y el carrusel es el default
 const list = (cards) => render(React.createElement(ProductList, { products: [product, { ...product, id: 'p2' }], session, conversationId: 'c', messageId: 'm', cards: { ...DEFAULT_CARDS, ...cards } }));
 assert.match(list({}), /^<div class="products gps-products is-carousel">/);
