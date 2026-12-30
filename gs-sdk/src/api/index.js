@@ -437,6 +437,14 @@ export const getCustomerSession = () => {
   return getSession();
 };
 
+// Cabecera para las personalizaciones que consultan search.gopersonal.ai con su propio fetch:
+//   headers: { 'Content-Type': 'application/json', ...window.gsSDK?.searchAuth?.() }
+// Sin sesion devuelve {}: la busqueda sale igual, sin identificar.
+export const searchAuth = () => {
+  const token = getSession()?.token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export const loginEmail = (email) => {
   clearAffinityCache();
   return httpPost(`/channel/login`, { email: email });

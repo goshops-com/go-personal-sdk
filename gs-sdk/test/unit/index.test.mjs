@@ -677,6 +677,15 @@ test('gsSDK.getSession and getCurrentSession return the stored session', async (
   }
 });
 
+test('gsSDK.searchAuth returns the session token as a header, and nothing without a session', async () => {
+  api();
+  const sdk = await boot();
+  assert.deepEqual(sdk.searchAuth(), { Authorization: 'Bearer token-1' });
+
+  localStorage.clear();
+  assert.deepEqual({ 'Content-Type': 'application/json', ...sdk.searchAuth() }, { 'Content-Type': 'application/json' });
+});
+
 test('gsSDK.login keeps the customer in the session and logout drops it', async () => {
   const calls = api();
   const sdk = await boot();
@@ -1196,7 +1205,7 @@ test('every method of the public API is exercised by this file', async () => {
   const sdk = await boot();
   const covered = new Set([
     ...REQUESTS.map(([name]) => name),
-    'logout', 'getSession', 'getCurrentSession', 'reorderCategories', 'getLastInteraction', 'addBulkInteractions',
+    'logout', 'getSession', 'getCurrentSession', 'searchAuth', 'reorderCategories', 'getLastInteraction', 'addBulkInteractions',
     'getCart', 'onCartChange', 'orderMenu', 'imageSearch', 'voiceSearch', 'uploadImage', 'loadPlugin',
     'getItemsByIds', 'getItemsByParentIds', 'getFenicioCards', 'recommendationByContex', 'createRecoImpression', 'getContent',
     'getContentByContext', 'clearSharedSession', 'setSharedToken', 'getSharedToken', 'observeElementInView',
